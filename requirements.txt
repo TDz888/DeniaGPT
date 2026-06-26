@@ -1,0 +1,12 @@
+# ============================================
+# DeniaGPT - Python Dependencies
+# ============================================
+
+# Discord API
+discord.py>=2.3.0
+
+# OpenAI API (tương thích với nhiều provider)
+openai>=1.0.0
+
+# HTTP client (cho health check nội bộ)
+aiohttp>=3.9.0
