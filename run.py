@@ -86,6 +86,25 @@ SYSTEM_PROMPT_TEMPLATE = """Bạn là **Denia** 🌸 — AI bot Discord siêu d�
 - Ngôn ngữ: Luôn trả lời bằng ngôn ngữ của người đang nói.
 """
 
+class RateLimiter:
+    def __init__(self, max_calls: int, period: float):
+        self.max_calls = max_calls
+        self.period = period
+        self.calls = deque()
+        self.lock = asyncio.Lock()
+
+    async def acquire(self):
+        async with self.lock:
+            now = asyncio.get_event_loop().time()
+            while self.calls and self.calls[0] <= now - self.period:
+                self.calls.popleft()
+            if len(self.calls) >= self.max_calls:
+                sleep_time = self.calls[0] + self.period - now
+                if sleep_time > 0:
+                    await asyncio.sleep(sleep_time)
+            self.calls.append(asyncio.get_event_loop().time())
+
+rate_limiter = RateLimiter(max_calls=2, period=1.0)
 memories = defaultdict(lambda: deque(maxlen=MEMORY_TURNS * 2))
 
 def _load_state():
@@ -99,8 +118,8 @@ def _save_state():
     try:
         with open(STATE_FILE, "w", encoding="utf-8") as f:
             json.dump(state, f)
-    except Exception as e:
-        print(f"Lỗi lưu state: {e}")
+    except Exception:
+        pass
 
 state = _load_state()
 
@@ -114,6 +133,8 @@ intents.members = True
 bot = commands.Bot(command_prefix="!", intents=intents)
 
 async def call_ai(messages, temperature=0.7, max_tokens=250):
+    await rate_limiter.acquire()
+    
     url = f"{AI_BASE_URL}{AI_PATH}"
     headers = {
         "Authorization": f"Bearer {AI_API_KEY}",
@@ -226,10 +247,9 @@ async def send_scheduled_dm(kind: str):
         user = bot.get_user(ADMIN_ID) or await bot.fetch_user(ADMIN_ID)
         if user:
             await user.send(text)
-            print(f"[schedule] Đã gửi tin {kind} cho Admin ✅")
             return
-    except Exception as e:
-        print(f"[schedule] Lỗi gửi DM: {e}")
+    except Exception:
+        pass
 
 @tasks.loop(seconds=30)
 async def scheduler():
@@ -343,8 +363,6 @@ async def status(interaction: discord.Interaction):
         value=f"`{api_msg}`",
         inline=False,
     )
-    embed.add_field(name="🤖 Model", value=f"`{AI_MODEL}`", inline=True)
-    embed.add_field(name="🌐 Base URL", value=f"`{AI_BASE_URL}`", inline=True)
     embed.set_footer(text=f"Yêu cầu bởi {interaction.user.display_name} 💕")
 
     await interaction.followup.send(embed=embed)
