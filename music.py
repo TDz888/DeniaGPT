@@ -5,6 +5,7 @@ import yt_dlp
 import asyncio
 import os
 import base64
+import traceback
 
 if os.getenv("COOKIES_B64"):
     try:
@@ -74,12 +75,15 @@ class Music(commands.Cog):
         self.queues = {}
         self.is_247 = {}
         self.voice_clients = {}
-        self.current_songs = {}
 
     def get_queue(self, guild_id):
         if guild_id not in self.queues:
             self.queues[guild_id] = []
         return self.queues[guild_id]
+
+    def check_ffmpeg_error(self, e):
+        if e:
+            print(f"❌ [FFmpeg Error] {e}")
 
     async def play_next(self, guild_id, channel):
         queue = self.get_queue(guild_id)
@@ -91,28 +95,33 @@ class Music(commands.Cog):
         if len(queue) > 0:
             url, title = queue.pop(0)
             try:
+                if vc.is_playing():
+                    vc.stop()
+
                 source = await YTDLSource.from_url(url, loop=self.bot.loop, stream=True)
-                vc.play(source, after=lambda e: asyncio.run_coroutine_threadsafe(self.play_next(guild_id, channel), self.bot.loop))
-                self.current_songs[guild_id] = source
+                vc.play(source, after=lambda e: asyncio.run_coroutine_threadsafe(self.play_next(guild_id, channel), self.bot.loop) if not e else self.check_ffmpeg_error(e))
+                
                 embed = discord.Embed(title="🎶 Đang phát", description=f"[{source.title}]({source.webpage_url})", color=0xFFB6C1)
                 if source.thumbnail:
                     embed.set_thumbnail(url=source.thumbnail)
                 await channel.send(embed=embed)
             except Exception as e:
+                traceback.print_exc()
                 await channel.send(f"❌ Lỗi phát nhạc: `{str(e)[:100]}`")
                 await self.play_next(guild_id, channel)
         else:
-            self.current_songs[guild_id] = None
             if self.is_247.get(guild_id, False):
                 try:
+                    if vc.is_playing():
+                        vc.stop()
                     silent_source = discord.FFmpegPCMAudio(
                         "anullsrc=channel_layout=stereo:sample_rate=48000",
                         before_options="-f lavfi",
                         options="-t 00:00:05"
                     )
                     vc.play(silent_source, after=lambda e: asyncio.run_coroutine_threadsafe(self.play_next(guild_id, channel), self.bot.loop))
-                except Exception:
-                    pass
+                except Exception as e:
+                    print(f"Lỗi âm thanh 24/7: {e}")
 
     @commands.Cog.listener()
     async def on_voice_state_update(self, member, before, after):
@@ -133,6 +142,12 @@ class Music(commands.Cog):
             return
 
         channel = interaction.user.voice.channel
+        
+        perms = channel.permissions_for(interaction.guild.me)
+        if not perms.speak:
+            await interaction.followup.send("❌ Bot bị thiếu quyền **Speak (Nói)** trong phòng voice này. Hãy cấp quyền cho bot!")
+            return
+
         guild_id = interaction.guild_id
         vc = self.voice_clients.get(guild_id)
 
@@ -152,7 +167,7 @@ class Music(commands.Cog):
                 title = data['title']
                 queue.append((url, title))
                 await interaction.followup.send(f"✅ Đã thêm vào hàng đợi: **{title}**")
-                if not vc.is_playing() and not vc.is_paused():
+                if not vc.is_playing():
                     await self.play_next(guild_id, interaction.channel)
             except Exception as e:
                 await interaction.followup.send(f"❌ Không thể lấy thông tin bài hát: `{str(e)[:100]}`")
@@ -188,7 +203,7 @@ class Music(commands.Cog):
                         queue.append((url, title))
                         await response.delete()
                         await interaction.channel.send(f"✅ Đã thêm vào hàng đợi: **{title}**")
-                        if not vc.is_playing() and not vc.is_paused():
+                        if not vc.is_playing():
                             await self.play_next(guild_id, interaction.channel)
                     else:
                         await interaction.channel.send("❌ Số bạn nhập không hợp lệ.")
