@@ -3,6 +3,15 @@ from discord.ext import commands
 from discord import app_commands
 import yt_dlp
 import asyncio
+import os
+import base64
+
+if os.getenv("COOKIES_B64"):
+    try:
+        with open("cookies.txt", "wb") as f:
+            f.write(base64.b64decode(os.getenv("COOKIES_B64")))
+    except Exception:
+        pass
 
 ytdl_format_options = {
     'format': 'bestaudio/best',
@@ -15,8 +24,17 @@ ytdl_format_options = {
     'quiet': True,
     'no_warnings': True,
     'default_search': 'auto',
-    'source_address': '0.0.0.0'
+    'source_address': '0.0.0.0',
+    'extractor_args': {
+        'youtube': {
+            'player_client': ['ios', 'android', 'web_embedded', 'tv'],
+            'skip': ['hls', 'dash']
+        }
+    }
 }
+
+if os.path.exists("cookies.txt"):
+    ytdl_format_options['cookiefile'] = 'cookies.txt'
 
 ffmpeg_options = {
     'before_options': '-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5',
@@ -120,7 +138,8 @@ class Music(commands.Cog):
 
         if "http://" in query or "https://" in query:
             try:
-                data = ytdl.extract_info(query, download=False)
+                loop = asyncio.get_event_loop()
+                data = await loop.run_in_executor(None, lambda: ytdl.extract_info(query, download=False))
                 if 'entries' in data:
                     data = data['entries'][0]
                 url = data['webpage_url']
@@ -133,7 +152,8 @@ class Music(commands.Cog):
                 await interaction.followup.send(f"❌ Không thể lấy thông tin bài hát: `{str(e)[:100]}`")
         else:
             try:
-                data = ytdl.extract_info(f"ytsearch15:{query}", download=False)
+                loop = asyncio.get_event_loop()
+                data = await loop.run_in_executor(None, lambda: ytdl.extract_info(f"ytsearch15:{query}", download=False))
                 if 'entries' not in data or len(data['entries']) == 0:
                     await interaction.followup.send("❌ Không tìm thấy bài hát nào.")
                     return
