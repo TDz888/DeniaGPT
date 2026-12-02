@@ -3,8 +3,6 @@ from discord.ext import commands
 from discord import app_commands
 import yt_dlp
 import asyncio
-import base64
-import io
 
 ytdl_format_options = {
     'format': 'bestaudio/best',
@@ -26,8 +24,6 @@ ffmpeg_options = {
 }
 
 ytdl = yt_dlp.YoutubeDL(ytdl_format_options)
-
-SILENT_AUDIO_B64 = "SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQxAADB8AhSmxhIIEVCSiWmqaoqAMQAFQ0iIiIiqIoiiKqqqqqqqqv//tQxAADB8AhSmxhIIEVCSiWmqaoqAMQAFQ0iIiIiqIoiiKqqqqqqqqv//tQxAADB8AhSmxhIIEVCSiWmqaoqAMQAFQ0iIiIiqIoiiKqqqqqqqqv//tQxAADB8AhSmxhIIEVCSiWmqaoqAMQAFQ0iIiIiqIoiiKqqqqqqqqv//tQxAADB8AhSmxhIIEVCSiWmqaoqAMQAFQ0iIiIiqIoiiKqqqqqqqqv"
 
 class YTDLSource(discord.PCMVolumeTransformer):
     def __init__(self, source, *, data, volume=0.5):
@@ -84,9 +80,24 @@ class Music(commands.Cog):
         else:
             self.current_songs[guild_id] = None
             if self.is_247.get(guild_id, False):
-                silent_data = base64.b64decode(SILENT_AUDIO_B64)
-                audio_source = discord.FFmpegPCMAudio(io.BytesIO(silent_data), pipe=True, **ffmpeg_options)
-                vc.play(audio_source, after=lambda e: asyncio.run_coroutine_threadsafe(self.play_next(guild_id, channel), self.bot.loop))
+                try:
+                    silent_source = discord.FFmpegPCMAudio(
+                        "anullsrc=channel_layout=stereo:sample_rate=48000",
+                        before_options="-f lavfi",
+                        options="-t 00:00:05"
+                    )
+                    vc.play(silent_source, after=lambda e: asyncio.run_coroutine_threadsafe(self.play_next(guild_id, channel), self.bot.loop))
+                except Exception:
+                    pass
+
+    @commands.Cog.listener()
+    async def on_voice_state_update(self, member, before, after):
+        if member.id == self.bot.user.id and after.channel is None:
+            guild_id = member.guild.id
+            if self.is_247.get(guild_id, False):
+                self.is_247[guild_id] = False
+            self.voice_clients.pop(guild_id, None)
+            self.get_queue(guild_id).clear()
 
     @app_commands.command(name="play", description="Phát nhạc từ link YouTube hoặc tên bài hát")
     @app_commands.describe(query="Link YouTube hoặc tên bài hát cần tìm")
@@ -136,7 +147,7 @@ class Music(commands.Cog):
                     embed.add_field(name=f"{i+1}. {title}", value=f"⏱ `{dur_str}` | 👤 {channel_name}", inline=False)
 
                 embed.set_footer(text="Nhập số từ 1 đến 15 để chọn bài (Hết hạn sau 30s)")
-                msg = await interaction.followup.send(embed=embed)
+                await interaction.followup.send(embed=embed)
 
                 def check(m):
                     return m.author == interaction.user and m.channel == interaction.channel and m.content.isdigit()
@@ -160,27 +171,51 @@ class Music(commands.Cog):
             except Exception as e:
                 await interaction.followup.send(f"❌ Lỗi tìm kiếm: `{str(e)[:100]}`")
 
-    @app_commands.command(name="setup247", description="Bật/tắt chế độ 24/7 trong phòng voice hiện tại")
-    async def setup247(self, interaction: discord.Interaction):
-        if not interaction.user.voice:
-            await interaction.response.send_message("❌ Bạn phải vào phòng voice trước!", ephemeral=True)
-            return
-
+    @app_commands.command(name="setup247", description="Bật/tắt chế độ 24/7 (Có thể nhập ID phòng voice hoặc tự vào phòng hiện tại)")
+    @app_commands.describe(channel_id="(Tùy chọn) ID phòng voice muốn bot túc trực")
+    async def setup247(self, interaction: discord.Interaction, channel_id: str = None):
         guild_id = interaction.guild_id
-        channel = interaction.user.voice.channel
         vc = self.voice_clients.get(guild_id)
+        target_channel = None
+
+        if channel_id:
+            try:
+                target_channel = interaction.guild.get_channel(int(channel_id))
+                if not target_channel or not isinstance(target_channel, discord.VoiceChannel):
+                    await interaction.response.send_message("❌ ID phòng voice không hợp lệ!", ephemeral=True)
+                    return
+            except ValueError:
+                await interaction.response.send_message("❌ ID phòng voice phải là một dãy số!", ephemeral=True)
+                return
+        else:
+            if interaction.user.voice:
+                target_channel = interaction.user.voice.channel
+            else:
+                await interaction.response.send_message("❌ Bạn phải vào phòng voice trước hoặc nhập ID phòng voice!", ephemeral=True)
+                return
 
         if self.is_247.get(guild_id, False):
             self.is_247[guild_id] = False
-            await interaction.response.send_message("🔕 Đã tắt chế độ 24/7.")
+            if vc:
+                self.get_queue(guild_id).clear()
+                await vc.disconnect()
+                del self.voice_clients[guild_id]
+            await interaction.response.send_message("🔕 Đã tắt chế độ 24/7 và rời phòng.")
         else:
             self.is_247[guild_id] = True
             if not vc or not vc.is_connected():
-                vc = await channel.connect()
-                self.voice_clients[guild_id] = vc
+                try:
+                    vc = await target_channel.connect()
+                    self.voice_clients[guild_id] = vc
+                except Exception as e:
+                    await interaction.response.send_message(f"❌ Không thể vào phòng voice: `{str(e)[:100]}`", ephemeral=True)
+                    self.is_247[guild_id] = False
+                    return
+            
             if not vc.is_playing():
                 await self.play_next(guild_id, interaction.channel)
-            await interaction.response.send_message("🔔 Đã bật chế độ 24/7. Em sẽ ở lại đây mãi mãi!")
+            
+            await interaction.response.send_message(f"🔔 Đã bật chế độ 24/7 tại phòng {target_channel.mention}. Em sẽ ở lại đây mãi mãi!")
 
     @app_commands.command(name="skip", description="Bỏ qua bài hát hiện tại")
     async def skip(self, interaction: discord.Interaction):
