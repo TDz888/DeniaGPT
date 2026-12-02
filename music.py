@@ -6,6 +6,7 @@ import asyncio
 import os
 import base64
 import traceback
+import glob
 
 if os.getenv("COOKIES_B64"):
     try:
@@ -20,9 +21,12 @@ else:
     else:
         print("⚠️ [Music] CẢNH BÁO: Không tìm thấy Cookie. Bot có thể bị YouTube chặn!")
 
+if not os.path.exists("downloads"):
+    os.makedirs("downloads")
+
 ytdl_format_options = {
-    'format': 'bestaudio/best',
-    'outtmpl': '%(extractor)s-%(id)s-%(title)s.%(ext)s',
+    'format': 'bestaudio[ext=m4a]/bestaudio/best',
+    'outtmpl': 'downloads/%(id)s.%(ext)s',
     'restrictfilenames': True,
     'noplaylist': True,
     'nocheckcertificate': True,
@@ -34,7 +38,7 @@ ytdl_format_options = {
     'source_address': '0.0.0.0',
     'extractor_args': {
         'youtube': {
-            'player_client': ['web', 'mweb', 'tv', 'ios', 'android'],
+            'player_client': ['ios', 'android', 'tv', 'web_embedded'],
             'skip': ['hls', 'dash']
         }
     }
@@ -55,19 +59,20 @@ class YTDLSource(discord.PCMVolumeTransformer):
         super().__init__(source, volume)
         self.data = data
         self.title = data.get('title')
-        self.url = data.get('url')
         self.duration = data.get('duration')
         self.thumbnail = data.get('thumbnail')
         self.webpage_url = data.get('webpage_url')
 
     @classmethod
-    async def from_url(cls, url, *, loop=None, stream=True):
+    async def from_url(cls, url, *, loop=None):
         loop = loop or asyncio.get_event_loop()
-        data = await loop.run_in_executor(None, lambda: ytdl.extract_info(url, download=not stream))
+        data = await loop.run_in_executor(None, lambda: ytdl.extract_info(url, download=True))
         if 'entries' in data:
             data = data['entries'][0]
-        filename = data['url'] if stream else ytdl.prepare_filename(data)
-        return cls(discord.FFmpegPCMAudio(filename, **ffmpeg_options), data=data)
+        
+        filename = ytdl.prepare_filename(data)
+        
+        return cls(discord.FFmpegPCMAudio(filename, **ffmpeg_options), data=data), filename
 
 class Music(commands.Cog):
     def __init__(self, bot):
@@ -81,9 +86,13 @@ class Music(commands.Cog):
             self.queues[guild_id] = []
         return self.queues[guild_id]
 
-    def check_ffmpeg_error(self, e):
-        if e:
-            print(f"❌ [FFmpeg Error] {e}")
+    def cleanup_file(self, filepath):
+        try:
+            if os.path.exists(filepath):
+                os.remove(filepath)
+                print(f"🗑️ Đã xóa file tạm: {filepath}")
+        except Exception as e:
+            print(f"Lỗi xóa file: {e}")
 
     async def play_next(self, guild_id, channel):
         queue = self.get_queue(guild_id)
@@ -98,8 +107,16 @@ class Music(commands.Cog):
                 if vc.is_playing():
                     vc.stop()
 
-                source = await YTDLSource.from_url(url, loop=self.bot.loop, stream=True)
-                vc.play(source, after=lambda e: asyncio.run_coroutine_threadsafe(self.play_next(guild_id, channel), self.bot.loop) if not e else self.check_ffmpeg_error(e))
+                await channel.send(f"⏳ Đang tải bài hát: **{title}**...")
+                source, filepath = await YTDLSource.from_url(url, loop=self.bot.loop)
+                
+                def after_playing(error):
+                    if error:
+                        print(f"❌ [FFmpeg Error] {error}")
+                    self.cleanup_file(filepath)
+                    asyncio.run_coroutine_threadsafe(self.play_next(guild_id, channel), self.bot.loop)
+
+                vc.play(source, after=after_playing)
                 
                 embed = discord.Embed(title="🎶 Đang phát", description=f"[{source.title}]({source.webpage_url})", color=0xFFB6C1)
                 if source.thumbnail:
@@ -131,6 +148,8 @@ class Music(commands.Cog):
                 self.is_247[guild_id] = False
             self.voice_clients.pop(guild_id, None)
             self.get_queue(guild_id).clear()
+            for f in glob.glob("downloads/*"):
+                self.cleanup_file(f)
 
     @app_commands.command(name="play", description="Phát nhạc từ link YouTube hoặc tên bài hát")
     @app_commands.describe(query="Link YouTube hoặc tên bài hát cần tìm")
