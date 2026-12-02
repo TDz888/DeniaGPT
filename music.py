@@ -10,8 +10,14 @@ if os.getenv("COOKIES_B64"):
     try:
         with open("cookies.txt", "wb") as f:
             f.write(base64.b64decode(os.getenv("COOKIES_B64")))
-    except Exception:
-        pass
+        print("🍪 [Music] Đã nạp cookies.txt thành công từ biến môi trường!")
+    except Exception as e:
+        print(f"❌ [Music] Lỗi giải mã COOKIES_B64: {e}")
+else:
+    if os.path.exists("cookies.txt"):
+        print("🍪 [Music] Đã tìm thấy cookies.txt có sẵn trên ổ đĩa.")
+    else:
+        print("⚠️ [Music] CẢNH BÁO: Không tìm thấy Cookie. Bot có thể bị YouTube chặn!")
 
 ytdl_format_options = {
     'format': 'bestaudio/best',
@@ -27,7 +33,7 @@ ytdl_format_options = {
     'source_address': '0.0.0.0',
     'extractor_args': {
         'youtube': {
-            'player_client': ['ios', 'android', 'web_embedded', 'tv'],
+            'player_client': ['web', 'mweb', 'tv', 'ios', 'android'],
             'skip': ['hls', 'dash']
         }
     }
