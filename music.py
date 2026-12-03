@@ -30,7 +30,7 @@ ytdl_format_options = {
     'source_address': '0.0.0.0',
     'extractor_args': {
         'youtube': {
-            'player_client': ['ios', 'android', 'tv', 'web_embedded'],
+            'player_client': ['mweb', 'web_embedded', 'tv', 'ios'],
             'skip': ['hls', 'dash']
         },
         'youtubepot-bgutilhttp': {
@@ -55,13 +55,24 @@ class YTDLSource(discord.PCMVolumeTransformer):
         self.webpage_url = data.get('webpage_url')
 
     @classmethod
-    async def from_url(cls, url, *, loop=None):
+    async def from_url(cls, url, *, loop=None, retries=2):
         loop = loop or asyncio.get_event_loop()
-        data = await loop.run_in_executor(None, lambda: ytdl.extract_info(url, download=True))
-        if 'entries' in data:
-            data = data['entries'][0]
-        filename = ytdl.prepare_filename(data)
-        return cls(discord.FFmpegPCMAudio(filename, **ffmpeg_options), data=data), filename
+        last_exception = None
+        for attempt in range(retries):
+            try:
+                data = await loop.run_in_executor(None, lambda: ytdl.extract_info(url, download=True))
+                if 'entries' in data:
+                    data = data['entries'][0]
+                filename = ytdl.prepare_filename(data)
+                return cls(discord.FFmpegPCMAudio(filename, **ffmpeg_options), data=data), filename
+            except Exception as e:
+                last_exception = e
+                if "The page needs to be reloaded" in str(e) and attempt < retries - 1:
+                    await asyncio.sleep(2)
+                    continue
+                else:
+                    raise e
+        raise last_exception
 
 class Music(commands.Cog):
     def __init__(self, bot):
