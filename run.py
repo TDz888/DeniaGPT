@@ -318,18 +318,7 @@ async def on_message(message: discord.Message):
 @bot.event
 async def on_ready():
     print(f"🌸 Denia online as {bot.user} (ID: {bot.user.id})")
-    try:
-        await bot.load_extension("music")
-        print("[music] Đã tải module âm nhạc")
-    except Exception as e:
-        print(f"[music] Lỗi tải module: {e}")
-        
-    try:
-        await bot.load_extension("downloader")
-        print("[downloader] Đã tải module tải video")
-    except Exception as e:
-        print(f"[downloader] Lỗi tải module: {e}")
-
+    
     try:
         synced = await bot.tree.sync()
         print(f"[slash] Synced {len(synced)} command(s)")
