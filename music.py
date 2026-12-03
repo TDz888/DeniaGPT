@@ -4,16 +4,8 @@ from discord import app_commands
 import yt_dlp
 import asyncio
 import os
-import base64
 import traceback
 import glob
-
-if os.getenv("COOKIES_B64"):
-    try:
-        with open("cookies.txt", "wb") as f:
-            f.write(base64.b64decode(os.getenv("COOKIES_B64")))
-    except Exception:
-        pass
 
 if not os.path.exists("downloads"):
     os.makedirs("downloads")
@@ -38,7 +30,7 @@ ytdl_format_options = {
     'source_address': '0.0.0.0',
     'extractor_args': {
         'youtube': {
-            'player_client': ['web', 'ios', 'android', 'tv'],
+            'player_client': ['ios', 'android', 'tv', 'web_embedded'],
             'skip': ['hls', 'dash']
         },
         'youtubepot-bgutilhttp': {
@@ -46,9 +38,6 @@ ytdl_format_options = {
         }
     }
 }
-
-if os.path.exists("cookies.txt"):
-    ytdl_format_options['cookiefile'] = 'cookies.txt'
 
 ffmpeg_options = {
     'options': '-vn'
