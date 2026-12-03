@@ -323,6 +323,12 @@ async def on_ready():
         print("[music] Đã tải module âm nhạc")
     except Exception as e:
         print(f"[music] Lỗi tải module: {e}")
+        
+    try:
+        await bot.load_extension("downloader")
+        print("[downloader] Đã tải module tải video")
+    except Exception as e:
+        print(f"[downloader] Lỗi tải module: {e}")
 
     try:
         synced = await bot.tree.sync()
