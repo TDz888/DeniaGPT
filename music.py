@@ -30,7 +30,7 @@ ytdl_format_options = {
     'source_address': '0.0.0.0',
     'extractor_args': {
         'youtube': {
-            'player_client': ['mweb', 'web_embedded', 'tv', 'ios'],
+            'player_client': ['mweb', 'tv', 'web_safari', 'ios', 'android'],
             'skip': ['hls', 'dash']
         },
         'youtubepot-bgutilhttp': {
