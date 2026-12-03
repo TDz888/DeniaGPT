@@ -8,21 +8,13 @@ import base64
 import traceback
 import glob
 
-# --- Xử lý cookie từ biến môi trường (nếu có) ---
 if os.getenv("COOKIES_B64"):
     try:
         with open("cookies.txt", "wb") as f:
             f.write(base64.b64decode(os.getenv("COOKIES_B64")))
-        print("🍪 [Music] Đã nạp cookies.txt thành công từ biến môi trường!")
-    except Exception as e:
-        print(f"❌ [Music] Lỗi giải mã COOKIES_B64: {e}")
-else:
-    if os.path.exists("cookies.txt"):
-        print("🍪 [Music] Đã tìm thấy cookies.txt có sẵn trên ổ đĩa.")
-    else:
-        print("⚠️ [Music] CẢNH BÁO: Không tìm thấy Cookie. Bot có thể bị YouTube chặn!")
+    except Exception:
+        pass
 
-# --- Tạo thư mục downloads và dọn dẹp file cũ khi khởi động ---
 if not os.path.exists("downloads"):
     os.makedirs("downloads")
 else:
@@ -32,9 +24,8 @@ else:
         except Exception:
             pass
 
-# --- Cấu hình yt-dlp (tải file mp4/m4a về local) ---
 ytdl_format_options = {
-    'format': 'bestaudio[ext=m4a]/bestaudio/best',  # Ưu tiên m4a, fallback best
+    'format': 'bestaudio[ext=m4a]/bestaudio/best',
     'outtmpl': 'downloads/%(id)s.%(ext)s',
     'restrictfilenames': True,
     'noplaylist': True,
@@ -47,8 +38,11 @@ ytdl_format_options = {
     'source_address': '0.0.0.0',
     'extractor_args': {
         'youtube': {
-            'player_client': ['ios', 'android', 'tv', 'web_embedded'],
+            'player_client': ['web', 'ios', 'android', 'tv'],
             'skip': ['hls', 'dash']
+        },
+        'youtubepot-bgutilhttp': {
+            'base_url': 'http://pot-provider:4416'
         }
     }
 }
@@ -56,9 +50,8 @@ ytdl_format_options = {
 if os.path.exists("cookies.txt"):
     ytdl_format_options['cookiefile'] = 'cookies.txt'
 
-# --- FFmpeg options: CHỈ dùng -vn, KHÔNG dùng -reconnect khi phát file local ---
 ffmpeg_options = {
-    'options': '-vn'  # Bỏ video track, chỉ phát audio
+    'options': '-vn'
 }
 
 ytdl = yt_dlp.YoutubeDL(ytdl_format_options)
@@ -110,7 +103,7 @@ class Music(commands.Cog):
             del self.leave_timers[guild_id]
 
     async def auto_leave(self, guild_id):
-        await asyncio.sleep(300)  # 5 phút
+        await asyncio.sleep(300)
         vc = self.voice_clients.get(guild_id)
         if vc and vc.is_connected() and not self.is_247.get(guild_id, False):
             if len(vc.channel.members) == 1:
@@ -278,12 +271,15 @@ class Music(commands.Cog):
         if level < 1 or level > 100:
             await interaction.response.send_message("❌ Âm lượng phải từ 1 đến 100!", ephemeral=True)
             return
+        
         guild_id = interaction.guild_id
         vol_float = level / 100.0
         self.volumes[guild_id] = vol_float
+        
         vc = self.voice_clients.get(guild_id)
         if vc and vc.source and isinstance(vc.source, discord.PCMVolumeTransformer):
             vc.source.volume = vol_float
+            
         await interaction.response.send_message(f"🔊 Đã chỉnh âm lượng thành **{level}%**")
 
     @app_commands.command(name="loop", description="Bật/tắt chế độ phát lặp lại")
@@ -305,9 +301,12 @@ class Music(commands.Cog):
     async def queue(self, interaction: discord.Interaction):
         queue = self.get_queue(interaction.guild_id)
         current = self.current_songs.get(interaction.guild_id)
+
         embed = discord.Embed(title="📜 Danh sách phát", color=0xFFB6C1)
+
         if current:
             embed.add_field(name="🎶 Đang phát", value=f"[{current.title}]({current.webpage_url})", inline=False)
+
         if len(queue) == 0:
             embed.add_field(name="Tiếp theo", value="*Hàng đợi trống*", inline=False)
         else:
@@ -317,14 +316,16 @@ class Music(commands.Cog):
             if len(queue) > 10:
                 q_text += f"\n*...và {len(queue) - 10} bài khác*"
             embed.add_field(name="Tiếp theo", value=q_text, inline=False)
+
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(name="setup247", description="Bật/tắt chế độ 24/7")
+    @app_commands.command(name="setup247", description="Bật/tắt chế độ 24/7 (Có thể nhập ID phòng voice hoặc tự vào phòng hiện tại)")
     @app_commands.describe(channel_id="(Tùy chọn) ID phòng voice muốn bot túc trực")
     async def setup247(self, interaction: discord.Interaction, channel_id: str = None):
         guild_id = interaction.guild_id
         vc = self.voice_clients.get(guild_id)
         target_channel = None
+
         if channel_id:
             try:
                 target_channel = interaction.guild.get_channel(int(channel_id))
@@ -359,8 +360,10 @@ class Music(commands.Cog):
                     await interaction.response.send_message(f"❌ Không thể vào phòng voice: `{str(e)[:100]}`", ephemeral=True)
                     self.is_247[guild_id] = False
                     return
+            
             if not vc.is_playing():
                 await self.play_next(guild_id, interaction.channel)
+            
             await interaction.response.send_message(f"🔔 Đã bật chế độ 24/7 tại phòng {target_channel.mention}. Em sẽ ở lại đây mãi mãi!")
 
     @app_commands.command(name="skip", description="Bỏ qua bài hát hiện tại")
