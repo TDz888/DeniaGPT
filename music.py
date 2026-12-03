@@ -17,7 +17,7 @@ else:
             pass
 
 ytdl_format_options = {
-    'format': 'bestaudio[ext=m4a]/bestaudio/best',
+    'format': 'bestaudio/best',
     'outtmpl': 'downloads/%(id)s.%(ext)s',
     'restrictfilenames': True,
     'noplaylist': True,
@@ -28,6 +28,11 @@ ytdl_format_options = {
     'no_warnings': True,
     'default_search': 'auto',
     'source_address': '0.0.0.0',
+    'postprocessors': [{
+        'key': 'FFmpegExtractAudio',
+        'preferredcodec': 'mp3',
+        'preferredquality': '192',
+    }],
     'extractor_args': {
         'youtube': {
             'player_client': ['mweb', 'tv', 'web_safari', 'ios', 'android'],
@@ -58,18 +63,45 @@ class YTDLSource(discord.PCMVolumeTransformer):
     async def from_url(cls, url, *, loop=None, retries=2):
         loop = loop or asyncio.get_event_loop()
         last_exception = None
+        
         for attempt in range(retries):
             try:
                 data = await loop.run_in_executor(None, lambda: ytdl.extract_info(url, download=True))
                 if 'entries' in data:
                     data = data['entries'][0]
-                filename = ytdl.prepare_filename(data)
+                
+                filename = None
+                if 'requested_downloads' in data and data['requested_downloads']:
+                    filename = data['requested_downloads'][0].get('filepath')
+                
+                if not filename or not os.path.exists(filename):
+                    filename = ytdl.prepare_filename(data)
+                    base = os.path.splitext(filename)[0]
+                    for ext in ['.mp3', '.m4a', '.webm', '.opus', '.mp4', '.mkv', '.ogg']:
+                        if os.path.exists(base + ext):
+                            filename = base + ext
+                            break
+                            
+                if not filename or not os.path.exists(filename):
+                    files = glob.glob("downloads/*")
+                    if files:
+                        filename = max(files, key=os.path.getmtime)
+                    else:
+                        raise Exception("Không tìm thấy file sau khi tải")
+                
+                size = os.path.getsize(filename)
+                print(f"[Music Debug] File đã tải: {filename} | Kích thước: {size} bytes")
+                
+                if size < 1024:
+                    raise Exception(f"File quá nhỏ ({size} bytes), có thể bị lỗi tải.")
+                
                 return cls(discord.FFmpegPCMAudio(filename, **ffmpeg_options), data=data), filename
+                
             except Exception as e:
                 last_exception = e
-                if "The page needs to be reloaded" in str(e) and attempt < retries - 1:
+                print(f"[Music Debug] Lần thử {attempt + 1} thất bại: {e}")
+                if attempt < retries - 1:
                     await asyncio.sleep(2)
-                    continue
                 else:
                     raise e
         raise last_exception
@@ -128,6 +160,8 @@ class Music(commands.Cog):
                 source, filepath = await YTDLSource.from_url(url, loop=self.bot.loop)
                 
                 vol = self.volumes.get(guild_id, 0.5)
+                if vol < 0.01:
+                    vol = 0.5
                 source.volume = vol
                 self.current_songs[guild_id] = source
 
@@ -152,7 +186,7 @@ class Music(commands.Cog):
                 await channel.send(embed=embed)
             except Exception as e:
                 traceback.print_exc()
-                await channel.send(f"❌ Lỗi phát nhạc: `{str(e)[:100]}`")
+                await channel.send(f"❌ Lỗi phát nhạc: `{str(e)[:150]}`")
                 await self.play_next(guild_id, channel)
         else:
             self.current_songs[guild_id] = None
@@ -223,7 +257,7 @@ class Music(commands.Cog):
                 if not vc.is_playing():
                     await self.play_next(guild_id, interaction.channel)
             except Exception as e:
-                await interaction.followup.send(f"❌ Không thể lấy thông tin bài hát: `{str(e)[:100]}`")
+                await interaction.followup.send(f"❌ Không thể lấy thông tin bài hát: `{str(e)[:150]}`")
         else:
             try:
                 loop = asyncio.get_event_loop()
@@ -263,7 +297,7 @@ class Music(commands.Cog):
                 except asyncio.TimeoutError:
                     await interaction.channel.send("⌛ Đã hết thời gian chọn bài.")
             except Exception as e:
-                await interaction.followup.send(f"❌ Lỗi tìm kiếm: `{str(e)[:100]}`")
+                await interaction.followup.send(f"❌ Lỗi tìm kiếm: `{str(e)[:150]}`")
 
     @app_commands.command(name="volume", description="Chỉnh âm lượng nhạc (từ 1 đến 100)")
     @app_commands.describe(level="Mức âm lượng (mặc định là 50)")
