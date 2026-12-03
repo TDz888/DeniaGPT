@@ -23,6 +23,12 @@ else:
 
 if not os.path.exists("downloads"):
     os.makedirs("downloads")
+else:
+    for f in glob.glob("downloads/*"):
+        try:
+            os.remove(f)
+        except Exception:
+            pass
 
 ytdl_format_options = {
     'format': 'bestaudio[ext=m4a]/bestaudio/best',
@@ -69,9 +75,7 @@ class YTDLSource(discord.PCMVolumeTransformer):
         data = await loop.run_in_executor(None, lambda: ytdl.extract_info(url, download=True))
         if 'entries' in data:
             data = data['entries'][0]
-        
         filename = ytdl.prepare_filename(data)
-        
         return cls(discord.FFmpegPCMAudio(filename, **ffmpeg_options), data=data), filename
 
 class Music(commands.Cog):
@@ -80,6 +84,10 @@ class Music(commands.Cog):
         self.queues = {}
         self.is_247 = {}
         self.voice_clients = {}
+        self.current_songs = {}
+        self.loop_modes = {}
+        self.volumes = {}
+        self.leave_timers = {}
 
     def get_queue(self, guild_id):
         if guild_id not in self.queues:
@@ -90,9 +98,22 @@ class Music(commands.Cog):
         try:
             if os.path.exists(filepath):
                 os.remove(filepath)
-                print(f"🗑️ Đã xóa file tạm: {filepath}")
-        except Exception as e:
-            print(f"Lỗi xóa file: {e}")
+        except Exception:
+            pass
+
+    def check_leave_timer(self, guild_id):
+        if guild_id in self.leave_timers:
+            self.leave_timers[guild_id].cancel()
+            del self.leave_timers[guild_id]
+
+    async def auto_leave(self, guild_id):
+        await asyncio.sleep(300)
+        vc = self.voice_clients.get(guild_id)
+        if vc and vc.is_connected() and not self.is_247.get(guild_id, False):
+            if len(vc.channel.members) == 1:
+                self.get_queue(guild_id).clear()
+                await vc.disconnect()
+                del self.voice_clients[guild_id]
 
     async def play_next(self, guild_id, channel):
         queue = self.get_queue(guild_id)
@@ -110,10 +131,22 @@ class Music(commands.Cog):
                 await channel.send(f"⏳ Đang tải bài hát: **{title}**...")
                 source, filepath = await YTDLSource.from_url(url, loop=self.bot.loop)
                 
+                vol = self.volumes.get(guild_id, 0.5)
+                source.volume = vol
+                
+                self.current_songs[guild_id] = source
+
                 def after_playing(error):
                     if error:
                         print(f"❌ [FFmpeg Error] {error}")
                     self.cleanup_file(filepath)
+                    
+                    loop_mode = self.loop_modes.get(guild_id, "off")
+                    if loop_mode == "one":
+                        queue.insert(0, (url, title))
+                    elif loop_mode == "all":
+                        queue.append((url, title))
+                        
                     asyncio.run_coroutine_threadsafe(self.play_next(guild_id, channel), self.bot.loop)
 
                 vc.play(source, after=after_playing)
@@ -121,12 +154,16 @@ class Music(commands.Cog):
                 embed = discord.Embed(title="🎶 Đang phát", description=f"[{source.title}]({source.webpage_url})", color=0xFFB6C1)
                 if source.thumbnail:
                     embed.set_thumbnail(url=source.thumbnail)
+                
+                loop_str = self.loop_modes.get(guild_id, "off").upper()
+                embed.set_footer(text=f"Âm lượng: {int(vol*100)}% | Loop: {loop_str}")
                 await channel.send(embed=embed)
             except Exception as e:
                 traceback.print_exc()
                 await channel.send(f"❌ Lỗi phát nhạc: `{str(e)[:100]}`")
                 await self.play_next(guild_id, channel)
         else:
+            self.current_songs[guild_id] = None
             if self.is_247.get(guild_id, False):
                 try:
                     if vc.is_playing():
@@ -137,8 +174,11 @@ class Music(commands.Cog):
                         options="-t 00:00:05"
                     )
                     vc.play(silent_source, after=lambda e: asyncio.run_coroutine_threadsafe(self.play_next(guild_id, channel), self.bot.loop))
-                except Exception as e:
-                    print(f"Lỗi âm thanh 24/7: {e}")
+                except Exception:
+                    pass
+            else:
+                self.check_leave_timer(guild_id)
+                self.leave_timers[guild_id] = self.bot.loop.create_task(self.auto_leave(guild_id))
 
     @commands.Cog.listener()
     async def on_voice_state_update(self, member, before, after):
@@ -148,6 +188,8 @@ class Music(commands.Cog):
                 self.is_247[guild_id] = False
             self.voice_clients.pop(guild_id, None)
             self.get_queue(guild_id).clear()
+            self.current_songs.pop(guild_id, None)
+            self.check_leave_timer(guild_id)
             for f in glob.glob("downloads/*"):
                 self.cleanup_file(f)
 
@@ -161,13 +203,13 @@ class Music(commands.Cog):
             return
 
         channel = interaction.user.voice.channel
-        
         perms = channel.permissions_for(interaction.guild.me)
         if not perms.speak:
-            await interaction.followup.send("❌ Bot bị thiếu quyền **Speak (Nói)** trong phòng voice này. Hãy cấp quyền cho bot!")
+            await interaction.followup.send("❌ Bot bị thiếu quyền **Speak (Nói)** trong phòng voice này!")
             return
 
         guild_id = interaction.guild_id
+        self.check_leave_timer(guild_id)
         vc = self.voice_clients.get(guild_id)
 
         if not vc or not vc.is_connected():
@@ -231,6 +273,60 @@ class Music(commands.Cog):
             except Exception as e:
                 await interaction.followup.send(f"❌ Lỗi tìm kiếm: `{str(e)[:100]}`")
 
+    @app_commands.command(name="volume", description="Chỉnh âm lượng nhạc (từ 1 đến 100)")
+    @app_commands.describe(level="Mức âm lượng (mặc định là 50)")
+    async def volume(self, interaction: discord.Interaction, level: int):
+        if level < 1 or level > 100:
+            await interaction.response.send_message("❌ Âm lượng phải từ 1 đến 100!", ephemeral=True)
+            return
+        
+        guild_id = interaction.guild_id
+        vol_float = level / 100.0
+        self.volumes[guild_id] = vol_float
+        
+        vc = self.voice_clients.get(guild_id)
+        if vc and vc.source and isinstance(vc.source, discord.PCMVolumeTransformer):
+            vc.source.volume = vol_float
+            
+        await interaction.response.send_message(f"🔊 Đã chỉnh âm lượng thành **{level}%**")
+
+    @app_commands.command(name="loop", description="Bật/tắt chế độ phát lặp lại")
+    @app_commands.choices(mode=[
+        app_commands.Choice(name="Tắt", value="off"),
+        app_commands.Choice(name="Lặp 1 bài", value="one"),
+        app_commands.Choice(name="Lặp cả danh sách", value="all")
+    ])
+    async def loop(self, interaction: discord.Interaction, mode: str):
+        self.loop_modes[interaction.guild_id] = mode
+        if mode == "off":
+            await interaction.response.send_message("➡️ Đã tắt chế độ phát lặp.")
+        elif mode == "one":
+            await interaction.response.send_message("🔂 Đã bật lặp lại 1 bài.")
+        else:
+            await interaction.response.send_message("🔁 Đã bật lặp lại toàn bộ danh sách.")
+
+    @app_commands.command(name="queue", description="Xem danh sách nhạc đang chờ")
+    async def queue(self, interaction: discord.Interaction):
+        queue = self.get_queue(interaction.guild_id)
+        current = self.current_songs.get(interaction.guild_id)
+
+        embed = discord.Embed(title="📜 Danh sách phát", color=0xFFB6C1)
+
+        if current:
+            embed.add_field(name="🎶 Đang phát", value=f"[{current.title}]({current.webpage_url})", inline=False)
+
+        if len(queue) == 0:
+            embed.add_field(name="Tiếp theo", value="*Hàng đợi trống*", inline=False)
+        else:
+            q_text = ""
+            for i, (url, title) in enumerate(queue[:10]):
+                q_text += f"**{i+1}.** {title}\n"
+            if len(queue) > 10:
+                q_text += f"\n*...và {len(queue) - 10} bài khác*"
+            embed.add_field(name="Tiếp theo", value=q_text, inline=False)
+
+        await interaction.response.send_message(embed=embed)
+
     @app_commands.command(name="setup247", description="Bật/tắt chế độ 24/7 (Có thể nhập ID phòng voice hoặc tự vào phòng hiện tại)")
     @app_commands.describe(channel_id="(Tùy chọn) ID phòng voice muốn bot túc trực")
     async def setup247(self, interaction: discord.Interaction, channel_id: str = None):
@@ -263,6 +359,7 @@ class Music(commands.Cog):
             await interaction.response.send_message("🔕 Đã tắt chế độ 24/7 và rời phòng.")
         else:
             self.is_247[guild_id] = True
+            self.check_leave_timer(guild_id)
             if not vc or not vc.is_connected():
                 try:
                     vc = await target_channel.connect()
