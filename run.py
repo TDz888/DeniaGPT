@@ -107,6 +107,8 @@ class RateLimiter:
 rate_limiter = RateLimiter(max_calls=2, period=1.0)
 memories = defaultdict(lambda: deque(maxlen=MEMORY_TURNS * 2))
 
+global_session = None
+
 def _load_state():
     try:
         with open(STATE_FILE, "r", encoding="utf-8") as f:
@@ -132,9 +134,11 @@ intents.members = True
 
 bot = commands.Bot(command_prefix="!", intents=intents)
 
-async def call_ai(messages, temperature=0.7, max_tokens=250):
-    await rate_limiter.acquire()
-    
+async def call_ai(messages, temperature=0.7, max_tokens=250, max_retries=3):
+    global global_session
+    if global_session is None or global_session.closed:
+        global_session = aiohttp.ClientSession()
+
     url = f"{AI_BASE_URL}{AI_PATH}"
     headers = {
         "Authorization": f"Bearer {AI_API_KEY}",
@@ -146,15 +150,26 @@ async def call_ai(messages, temperature=0.7, max_tokens=250):
         "temperature": temperature,
         "max_tokens": max_tokens,
     }
-    timeout = aiohttp.ClientTimeout(total=60)
-    async with aiohttp.ClientSession(timeout=timeout) as session:
-        async with session.post(url, headers=headers, json=payload) as resp:
-            text = await resp.text()
-            if resp.status != 200:
-                raise RuntimeError(f"AI API {resp.status}: {text[:300]}")
-            data = json.loads(text)
-            out = data["choices"][0]["message"]["content"]
-            return out.strip() if out else ""
+    
+    timeout = aiohttp.ClientTimeout(total=90)
+    
+    for attempt in range(max_retries):
+        try:
+            await rate_limiter.acquire()
+            async with global_session.post(url, headers=headers, json=payload, timeout=timeout) as resp:
+                text = await resp.text()
+                if resp.status != 200:
+                    raise RuntimeError(f"AI API {resp.status}: {text[:300]}")
+                data = json.loads(text)
+                out = data["choices"][0]["message"]["content"]
+                return out.strip() if out else ""
+        except (asyncio.TimeoutError, aiohttp.ClientError) as e:
+            if attempt == max_retries - 1:
+                raise e
+            print(f"⚠️ [AI Timeout/Network] Thử lại lần {attempt + 1}/{max_retries}...")
+            await asyncio.sleep(2)
+        except Exception as e:
+            raise e
 
 async def check_api_health() -> tuple[bool, str]:
     try:
@@ -162,6 +177,7 @@ async def check_api_health() -> tuple[bool, str]:
             [{"role": "user", "content": "ping"}],
             max_tokens=5,
             temperature=0.0,
+            max_retries=1
         )
         return True, "OK"
     except Exception as e:
@@ -236,6 +252,7 @@ async def generate_greeting(kind: str) -> str:
             ],
             temperature=0.9,
             max_tokens=120,
+            max_retries=2
         )
         return text or fallback
     except Exception:
@@ -296,6 +313,15 @@ async def on_message(message: discord.Message):
     try:
         async with message.channel.typing():
             reply = await call_ai(messages)
+    except asyncio.TimeoutError:
+        try:
+            await message.reply(
+                "Hic, não em đang bị quá tải hay mạng chập chờn xíu 🥺 Anh/chị thử lại sau vài giây nha! 💦",
+                mention_author=False,
+            )
+        except Exception:
+            pass
+        return
     except Exception as e:
         traceback.print_exc()
         try:
@@ -327,6 +353,12 @@ async def on_ready():
 
     if not scheduler.is_running():
         scheduler.start()
+
+@bot.event
+async def on_close():
+    global global_session
+    if global_session and not global_session.closed:
+        await global_session.close()
 
 @bot.tree.command(name="status", description="📊 Kiểm tra trạng thái bot (ping, API, CPU, RAM)")
 async def status(interaction: discord.Interaction):
