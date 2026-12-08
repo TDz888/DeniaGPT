@@ -19,8 +19,8 @@ load_dotenv()
 
 DISCORD_TOKEN = os.getenv("DISCORD_TOKEN")
 AI_API_KEY = os.getenv("AI_API_KEY")
-AI_BASE_URL = os.getenv("AI_BASE_URL", "https://www.cocolink.ai").rstrip("/")
-AI_MODEL = os.getenv("AI_MODEL", "qwen3.5-flash")
+AI_BASE_URL = os.getenv("AI_BASE_URL", "https://bansos.gratis").rstrip("/")
+AI_MODEL = os.getenv("AI_MODEL", "deepseek-v4.1-flash-1017")
 AI_PATH = os.getenv("AI_PATH", "/v1/chat/completions")
 
 ADMIN_ID = 1267045612470140958
