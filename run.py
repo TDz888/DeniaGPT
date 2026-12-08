@@ -19,9 +19,9 @@ load_dotenv()
 
 DISCORD_TOKEN = os.getenv("DISCORD_TOKEN")
 AI_API_KEY = os.getenv("AI_API_KEY")
-AI_BASE_URL = os.getenv("AI_BASE_URL", "https://bansos.gratis").rstrip("/")
+AI_BASE_URL = os.getenv("AI_BASE_URL", "https://bansos.gratis/v1").rstrip("/")
 AI_MODEL = os.getenv("AI_MODEL", "deepseek-v4.1-flash-1017")
-AI_PATH = os.getenv("AI_PATH", "/v1/chat/completions")
+AI_PATH = os.getenv("AI_PATH", "/chat/completions")
 
 ADMIN_ID = 1267045612470140958
 TZ = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -140,6 +140,9 @@ async def call_ai(messages, temperature=0.7, max_tokens=250, max_retries=3):
         global_session = aiohttp.ClientSession()
 
     url = f"{AI_BASE_URL}{AI_PATH}"
+    if not url.endswith("/chat/completions"):
+        url = f"{AI_BASE_URL}/chat/completions"
+
     headers = {
         "Authorization": f"Bearer {AI_API_KEY}",
         "Content-Type": "application/json",
@@ -159,6 +162,7 @@ async def call_ai(messages, temperature=0.7, max_tokens=250, max_retries=3):
             async with global_session.post(url, headers=headers, json=payload, timeout=timeout) as resp:
                 text = await resp.text()
                 if resp.status != 200:
+                    print(f"❌ [AI API Error] URL: {url} | Status: {resp.status} | Response: {text[:300]}")
                     raise RuntimeError(f"AI API {resp.status}: {text[:300]}")
                 data = json.loads(text)
                 out = data["choices"][0]["message"]["content"]
@@ -401,9 +405,9 @@ async def status(interaction: discord.Interaction):
     await interaction.followup.send(embed=embed)
 
 @bot.tree.command(name="changeapikey", description="🔑 Thay đổi API Key của AI (Chỉ dành cho Admin)")
-@app_commands.describe(key="API Key mới")
-async def changeapikey(interaction: discord.Interaction, key: str):
-    global AI_API_KEY
+@app_commands.describe(key="API Key mới", base_url="(Tùy chọn) Base URL mới", model="(Tùy chọn) Model mới")
+async def changeapikey(interaction: discord.Interaction, key: str, base_url: str = None, model: str = None):
+    global AI_API_KEY, AI_BASE_URL, AI_MODEL
     
     if interaction.user.id != ADMIN_ID:
         await interaction.response.send_message("❌ Chỉ Chủ nhân mới có quyền dùng lệnh này!", ephemeral=True)
@@ -412,13 +416,16 @@ async def changeapikey(interaction: discord.Interaction, key: str):
     await interaction.response.defer(ephemeral=True, thinking=True)
     
     temp_key = key.strip()
-    url = f"{AI_BASE_URL}{AI_PATH}"
+    temp_base = base_url.strip().rstrip("/") if base_url else AI_BASE_URL
+    temp_model = model.strip() if model else AI_MODEL
+    
+    url = f"{temp_base}/chat/completions"
     headers = {
         "Authorization": f"Bearer {temp_key}",
         "Content-Type": "application/json",
     }
     payload = {
-        "model": AI_MODEL,
+        "model": temp_model,
         "messages": [{"role": "user", "content": "ping"}],
         "max_tokens": 5,
         "temperature": 0.0,
@@ -429,20 +436,24 @@ async def changeapikey(interaction: discord.Interaction, key: str):
         async with aiohttp.ClientSession(timeout=timeout) as session:
             async with session.post(url, headers=headers, json=payload) as resp:
                 if resp.status != 200:
-                    await interaction.followup.send(f"❌ Key không hợp lệ hoặc lỗi kết nối (Status: {resp.status})", ephemeral=True)
+                    text = await resp.text()
+                    await interaction.followup.send(f"❌ Key/URL/Model không hợp lệ (Status: {resp.status})\n`{text[:100]}`", ephemeral=True)
                     return
                 
         AI_API_KEY = temp_key
+        AI_BASE_URL = temp_base
+        AI_MODEL = temp_model
+        
         cfg = {
             "AI_API_KEY": AI_API_KEY,
             "AI_BASE_URL": AI_BASE_URL,
             "AI_MODEL": AI_MODEL,
-            "AI_PATH": AI_PATH
+            "AI_PATH": "/chat/completions"
         }
         with open(CONFIG_FILE, "w", encoding="utf-8") as f:
             json.dump(cfg, f)
             
-        await interaction.followup.send("✅ Đã cập nhật API Key mới thành công! Em đã sẵn sàng phục vụ.", ephemeral=True)
+        await interaction.followup.send(f"✅ Đã cập nhật thành công!\nModel: `{AI_MODEL}`\nURL: `{AI_BASE_URL}`", ephemeral=True)
         
     except Exception as e:
         await interaction.followup.send(f"❌ Lỗi kiểm tra key: `{str(e)[:100]}`", ephemeral=True)
