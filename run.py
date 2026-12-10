@@ -20,7 +20,7 @@ load_dotenv()
 DISCORD_TOKEN = os.getenv("DISCORD_TOKEN")
 AI_API_KEY = os.getenv("AI_API_KEY")
 AI_BASE_URL = os.getenv("AI_BASE_URL", "https://api.xah.io/v1").rstrip("/")
-AI_MODEL = os.getenv("AI_MODEL", "dungcsnd113/deepseek-v4.1-flash-1017-free")
+AI_MODEL = os.getenv("AI_MODEL", "dungcsnd113/nemotron-3-ultra-550b")
 AI_PATH = os.getenv("AI_PATH", "/chat/completions")
 
 ADMIN_ID = 1267045612470140958
