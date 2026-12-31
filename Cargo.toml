@@ -1,1 +1,29 @@
+[package]
+name = "denia"
+version = "0.1.0"
+edition = "2021"
+description = "DeniaGPT — Discord AI bot with persona, memory, and tool calling"
+license = "MIT"
+repository = "https://github.com/TDz888/DeniaGPT"
 
+[dependencies]
+serenity = "0.12.5"
+poise = "0.7"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", features = ["json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dotenvy = "0.15"
+tokio-cron-scheduler = "0.13"
+chrono = "0.4"
+chrono-tz = "0.10"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+sysinfo = "0.32"
+regex = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
