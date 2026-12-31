@@ -89,120 +89,131 @@ cp .env.example .env
 
 cargo run --release
 ```
-Lần build đầu tiên có thể mất vài phút do phải compile toàn bộ dependency. Các lần sau chỉ build phần src/ nên rất nhanh.
+Lần build đầu tiên có thể mất vài phút do phải compile toàn bộ dependency. Các lần sau chỉ build phần `src/` nên rất nhanh.
 
-🚂 Deploy lên Railway
-Repo đã được cấu hình sẵn cho Railway bằng Dockerfile multi-stage với cargo-chef (cache layer cho dependencies).
+---
 
-Các bước deploy
-Vào railway.app → New Project → Deploy from GitHub repo
+## 🚂 Deploy lên Railway
 
-Chọn repo DeniaGPT
+Repo đã được cấu hình sẵn cho Railway bằng **Dockerfile multi-stage** với **cargo-chef** (cache layer cho dependencies).
 
-Vào tab Variables → thêm các biến cần thiết cho bot
+### Các bước
 
-Railway sẽ tự build bằng Dockerfile và khởi động bot 🎉
+1. Vào [railway.app](https://railway.app/) → **New Project** → **Deploy from GitHub repo**
+2. Chọn repo `DeniaGPT`
+3. Vào tab **Variables** → thêm các biến cần thiết cho bot
+4. Railway sẽ tự build bằng `Dockerfile` và khởi động bot 🎉
 
-⚠️ Railway filesystem là ephemeral — config.json và state.json sẽ mất sau mỗi lần redeploy. Mọi cấu hình qua /changeapikey sẽ reset về giá trị trong biến môi trường.
+> ⚠️ **Railway filesystem là ephemeral.** `config.json` và `state.json` sẽ mất sau mỗi lần redeploy. Mọi cấu hình qua `/changeapikey` sẽ reset về giá trị trong biến môi trường.
 
-⚠️ Không được push token hoặc API key lên GitHub. Nếu lỡ push, hãy revoke và tạo key mới ngay lập tức.
+> 🔐 **Không được push token hoặc API key lên GitHub.** Nếu lỡ push, hãy **revoke** và tạo key mới ngay lập tức.
 
-🎀 Slash Commands
-Lệnh	Quyền	Mô tả
-/status	Mọi người	Xem ping, CPU, RAM và trạng thái API key
-/changeapikey	Admin	Đổi API key / base URL / model (chỉ có hiệu lực trong phiên chạy)
-/clearmemory	Admin	Xoá bộ nhớ hội thoại của kênh hiện tại
-🧩 Tool Calling
-Denia có thể gọi tool thông qua chuẩn OpenAI function calling. Model tự quyết định khi nào cần dùng, và kết quả được đưa ngược lại vào cuộc hội thoại để Denia diễn giải.
+---
 
-🔍 search — Tìm kiếm web
-Provider: Tavily
+## 🎀 Slash Commands
 
-Tham số: query: string
+| Lệnh | Quyền | Mô tả |
+|---|---|---|
+| `/status` | Mọi người | Xem ping, CPU, RAM và trạng thái API key |
+| `/changeapikey` | Admin | Đổi API key, base URL hoặc model |
+| `/clearmemory` | Admin | Xoá bộ nhớ hội thoại kênh hiện tại |
 
-Trả về: câu trả lời tổng hợp + tối đa 5 nguồn (title, URL, snippet ~600 ký tự)
+> `/changeapikey` chỉ có hiệu lực **trong phiên chạy hiện tại**. Redeploy = reset.
 
-Ai dùng được: mọi người
+---
 
-Timeout: 20 giây, tự retry 1 lần nếu Tavily trả 5xx
+## 🧩 Tool Calling
 
-🐚 execute_shell — Chạy lệnh shell
-Quyền: chỉ Admin
+Denia gọi tool thông qua chuẩn **OpenAI function calling**. Model tự quyết định khi nào cần dùng, kết quả được đưa ngược lại vào hội thoại để Denia diễn giải.
 
-Tham số: command: string
+### 🔍 `search` — Tìm kiếm web
 
-Thực thi: sh -c <command> với quyền của container
+- **Provider**: Tavily
+- **Tham số**: `query: string`
+- **Trả về**: câu trả lời tổng hợp và tối đa 5 nguồn (title, URL, snippet ~600 ký tự)
+- **Ai dùng được**: mọi người
+- **Giới hạn**: timeout 20 giây, tự retry 1 lần nếu Tavily trả 5xx
 
-Giới hạn:
+### 🐚 `execute_shell` — Chạy lệnh shell
 
-⏱ Timeout 30 giây — quá thời gian sẽ bị kill
+- **Quyền**: chỉ Admin
+- **Tham số**: `command: string`
+- **Thực thi**: `sh -c` với quyền của container
+- **Giới hạn**:
+  - Timeout **30 giây** — quá thời gian sẽ bị kill
+  - Output cap **16KB** stdout và **4KB** stderr
+  - Log đầy đủ qua `tracing` (user ID, command, exit code)
 
-📏 Output cap 16KB stdout + 4KB stderr
+> ⚠️ **Cảnh báo bảo mật.** `execute_shell` chạy với quyền cao nhất mà container được cấp, không sandbox. Chỉ dùng khi bạn thật sự tin tưởng Admin. Mọi lệnh đều được log.
 
-📝 Log đầy đủ qua tracing (user ID, command, exit code)
+---
 
-⚠️ Cảnh báo bảo mật: execute_shell chạy với quyền cao nhất mà container được cấp, không sandbox. Chỉ dùng khi bạn thật sự tin tưởng Admin. Mọi lệnh đều được log.
+## 📁 Cấu trúc repo
 
-📁 Cấu trúc repo
-text
+```
 DeniaGPT/
-├── Cargo.toml
-├── Cargo.lock
-├── Dockerfile
-├── railway.toml
-├── .env.example
-├── .gitignore
-├── .dockerignore
-├── ARCHITECTURE.md
-├── README.md
-└── src/
-    ├── main.rs
-    ├── config.rs
-    ├── state.rs
-    ├── ai.rs
-    ├── prompt.rs
-    ├── trigger.rs
-    ├── scheduler.rs
-    ├── tools/
-    │   ├── mod.rs
-    │   ├── search.rs
-    │   └── shell.rs
-    └── commands/
-        ├── mod.rs
-        ├── status.rs
-        ├── changeapikey.rs
-        └── clearmemory.rs
-🏗 Kiến trúc
-Xem tài liệu chi tiết tại ARCHITECTURE.md — mô tả đầy đủ:
+  Cargo.toml
+  Cargo.lock
+  Dockerfile
+  railway.toml
+  .env.example
+  .gitignore
+  .dockerignore
+  ARCHITECTURE.md
+  README.md
+  src/
+    main.rs
+    config.rs
+    state.rs
+    ai.rs
+    prompt.rs
+    trigger.rs
+    scheduler.rs
+    tools/
+      mod.rs
+      search.rs
+      shell.rs
+    commands/
+      mod.rs
+      status.rs
+      changeapikey.rs
+      clearmemory.rs
+```
 
-🔄 Vòng đời bot (boot → run → shutdown)
+---
 
-💬 Luồng xử lý tin nhắn (trigger → memory → AI → reply)
+## 🏗 Kiến trúc
 
-🤖 Agent loop với tool calling
+Xem tài liệu chi tiết tại **[`ARCHITECTURE.md`](./ARCHITECTURE.md)**:
 
-🛠 Chi tiết hai tool search và execute_shell
+- 🔄 Vòng đời bot (boot → run → shutdown)
+- 💬 Luồng xử lý tin nhắn (trigger → memory → AI → reply)
+- 🤖 Agent loop với tool calling
+- 🛠 Chi tiết hai tool `search` và `execute_shell`
+- ⏰ Scheduler và cron
+- 📊 Sơ đồ kiến trúc tổng quan
 
-⏰ Scheduler và cron
+---
 
-📊 Sơ đồ kiến trúc tổng quan
+## 🧸 Ghi chú
 
-🧸 Ghi chú
-Denia chỉ là AI — mọi câu trả lời do model sinh ra, có thể đôi lúc sai sót. Đừng tin tuyệt đối mọi thứ Denia nói nha~
+- **Denia chỉ là AI** — mọi câu trả lời do model sinh ra, có thể đôi lúc sai sót. Đừng tin tuyệt đối mọi thứ Denia nói nha~
+- **Không có secret nào trong repo** — token và API key đều nạp qua biến môi trường
+- **Nhân vật** — Denia lấy cảm hứng từ nhân vật cùng tên trong *Wuthering Waves*, nhưng được "nuôi dạy" lại bằng system prompt riêng của repo
+- **Restart = reset** — Railway filesystem là ephemeral, mọi cấu hình runtime sẽ mất sau mỗi lần redeploy
 
-Không có secret nào trong repo — token/API key đều nạp qua biến môi trường
+---
 
-Nhân vật — Denia lấy cảm hứng từ nhân vật cùng tên trong Wuthering Waves, nhưng được "nuôi dạy" lại bằng system prompt riêng của repo
+## 🐛 Báo lỗi & Đóng góp
 
-Restart = reset — Railway filesystem là ephemeral, mọi cấu hình runtime sẽ mất sau mỗi lần redeploy
+Gặp lỗi hay có ý tưởng mới? Mở issue tại [GitHub Issues](https://github.com/TDz888/DeniaGPT/issues) nhé~ 💕
 
-🐛 Báo lỗi & Đóng góp
-Gặp lỗi hay có ý tưởng mới? Mở issue tại GitHub Issues nhé~ 💕
+---
 
 <div align="center">
-💖 Made with love in Rust by TDz888
-"Denia luôn ở đây, chỉ cần bạn gọi tên em một tiếng thôi~" 🌸
 
-https://img.shields.io/badge/GitHub-TDz888-181717?style=for-the-badge&logo=github
+### 💖 Made with love in Rust by [TDz888](https://github.com/TDz888)
 
-</div> ```
+*"Denia luôn ở đây, chỉ cần bạn gọi tên em một tiếng thôi~"* 🌸
+
+</div>
