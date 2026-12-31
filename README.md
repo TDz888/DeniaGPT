@@ -147,37 +147,39 @@ Denia gọi tool thông qua chuẩn **OpenAI function calling**. Model tự quy�
 > ⚠️ **Cảnh báo bảo mật.** `execute_shell` chạy với quyền cao nhất mà container được cấp, không sandbox. Chỉ dùng khi bạn thật sự tin tưởng Admin. Mọi lệnh đều được log.
 
 ---
-
 ## 📁 Cấu trúc repo
 
-```
+```text
 DeniaGPT/
-  Cargo.toml
-  Cargo.lock
-  Dockerfile
-  railway.toml
-  .env.example
-  .gitignore
-  .dockerignore
-  ARCHITECTURE.md
-  README.md
-  src/
-    main.rs
-    config.rs
-    state.rs
-    ai.rs
-    prompt.rs
-    trigger.rs
-    scheduler.rs
-    tools/
-      mod.rs
-      search.rs
-      shell.rs
-    commands/
-      mod.rs
-      status.rs
-      changeapikey.rs
-      clearmemory.rs
+├── 📄 Cargo.toml              Khai báo dependencies & release profile
+├── 🔒 Cargo.lock              Lock file — build tất định
+├── 🐳 Dockerfile              Multi-stage build với cargo-chef
+├── 🚂 railway.toml            Cấu hình deploy Railway
+├── 📋 .env.example            Mẫu biến môi trường
+├── 🙈 .gitignore              Ignore target/, .env, state files
+├── 🙈 .dockerignore           Ignore khỏi Docker context
+├── 📚 ARCHITECTURE.md         Tài liệu kiến trúc chi tiết
+├── 📖 README.md               Bạn đang đọc đây 🌸
+│
+└── src/
+    ├── 🚀 main.rs             Entry point + agent loop
+    ├── ⚙️  config.rs           Config manager (env + config.json)
+    ├── 🧠 state.rs            MemoryStore — 20 lượt mỗi kênh
+    ├── 🤖 ai.rs               AIClient — tool_calls + retry
+    ├── 💬 prompt.rs           System prompt template
+    ├── 🔍 trigger.rs          Regex kích hoạt bot
+    ├── ⏰ scheduler.rs        DM sáng/tối theo cron VN
+    │
+    ├── tools/
+    │   ├── 🧰 mod.rs          ToolRegistry — dispatch
+    │   ├── 🔎 search.rs       Tavily search client
+    │   └── 🐚 shell.rs        execute_shell (Admin only)
+    │
+    └── commands/
+        ├── 🧰 mod.rs          Export slash commands
+        ├── 📊 status.rs       /status
+        ├── 🔑 changeapikey.rs /changeapikey
+        └── 🧹 clearmemory.rs  /clearmemory
 ```
 
 ---
