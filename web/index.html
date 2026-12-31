@@ -4,520 +4,738 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DeniaGPT — Bé AI dễ thương của Discord</title>
-  <meta name="description" content="DeniaGPT — bot AI Discord viết bằng Rust. Bộ nhớ hội thoại, tool calling (search và shell), lịch DM theo giờ Việt Nam, triển khai một bước lên Railway.">
+  <meta name="description" content="DeniaGPT — bot AI Discord viết bằng Rust. Bộ nhớ hội thoại 20 lượt, tool calling (search &amp; execute_shell), lịch DM theo giờ Việt Nam, triển khai một bước lên Railway.">
   <meta property="og:title" content="DeniaGPT — Bé AI dễ thương của Discord">
-  <meta property="og:description" content="Viết bằng Rust. Nhẹ, nhanh, triển khai một bước lên Railway.">
+  <meta property="og:description" content="Viết bằng Rust. Nhẹ như mây, nhanh như gió, triển khai một bước lên Railway.">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#E8E0F0">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23F8BBD0'/%3E%3Cpath d='M16 6l2.2 6.6L25 15l-6.8 2.4L16 24l-2.2-6.6L7 15l6.8-2.4z' fill='%233A2E4A'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#FFF7FA">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FF5C9E'/%3E%3Cstop offset='1' stop-color='%237A4DFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cpath d='M32 12l4.4 13.2L50 29.6l-13.6 4.4L32 47.2l-4.4-13.2L14 29.6l13.6-4.4z' fill='white'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <a class="skip" href="#main">Bỏ qua điều hướng</a>
+  <div class="scroll-progress" aria-hidden="true"><span id="progressBar"></span></div>
 
   <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false">
-    <symbol id="i-sparkle" viewBox="0 0 24 24">
-      <path d="m12 3-1.9 5.8a2 2 0 0 1-1.287 1.288L3 12l5.8 1.9a2 2 0 0 1 1.288 1.287L12 21l1.9-5.8a2 2 0 0 1 1.287-1.288L21 12l-5.8-1.9a2 2 0 0 1-1.288-1.287Z"/>
-    </symbol>
-    <symbol id="i-github" viewBox="0 0 24 24">
-      <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/>
-      <path d="M9 18c-4.51 2-5-2-7-2"/>
-    </symbol>
-    <symbol id="i-arrow-right" viewBox="0 0 24 24">
-      <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
-    </symbol>
-    <symbol id="i-arrow-up-right" viewBox="0 0 24 24">
-      <path d="M7 7h10v10"/><path d="M7 17 17 7"/>
-    </symbol>
-    <symbol id="i-search" viewBox="0 0 24 24">
-      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-    </symbol>
-    <symbol id="i-terminal" viewBox="0 0 24 24">
-      <polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>
-    </symbol>
-    <symbol id="i-database" viewBox="0 0 24 24">
-      <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>
-    </symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-    </symbol>
-    <symbol id="i-command" viewBox="0 0 24 24">
-      <path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/>
-    </symbol>
-    <symbol id="i-heart" viewBox="0 0 24 24">
-      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
-    </symbol>
-    <symbol id="i-message" viewBox="0 0 24 24">
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-    </symbol>
-    <symbol id="i-shield" viewBox="0 0 24 24">
-      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
-    </symbol>
-    <symbol id="i-zap" viewBox="0 0 24 24">
-      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-    </symbol>
-    <symbol id="i-cpu" viewBox="0 0 24 24">
-      <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>
-      <path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/>
-      <path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>
-    </symbol>
-    <symbol id="i-wrench" viewBox="0 0 24 24">
-      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-    </symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24">
-      <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
-      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
-    </symbol>
-    <symbol id="i-check" viewBox="0 0 24 24">
-      <path d="M20 6 9 17l-5-5"/>
-    </symbol>
-    <symbol id="i-user" viewBox="0 0 24 24">
-      <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/>
-    </symbol>
-    <symbol id="i-server" viewBox="0 0 24 24">
-      <rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/>
-      <path d="M6 6h.01"/><path d="M6 18h.01"/>
-    </symbol>
-    <symbol id="i-cloud" viewBox="0 0 24 24">
-      <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
-    </symbol>
-    <symbol id="i-rocket" viewBox="0 0 24 24">
-      <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
-      <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
-      <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
-      <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
-    </symbol>
-    <symbol id="i-layers" viewBox="0 0 24 24">
-      <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/>
-      <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/>
-      <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>
-    </symbol>
-    <symbol id="i-code" viewBox="0 0 24 24">
-      <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
-    </symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.287 1.288L3 12l5.8 1.9a2 2 0 0 1 1.288 1.287L12 21l1.9-5.8a2 2 0 0 1 1.287-1.288L21 12l-5.8-1.9a2 2 0 0 1-1.288-1.287Z"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+    <symbol id="i-command" viewBox="0 0 24 24"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+    <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/></symbol>
   </svg>
 
-  <header class="nav-wrap">
-    <nav class="nav neu-pill" aria-label="Điều hướng chính">
-      <a class="brand" href="#top">
-        <span class="brand-mark"><svg class="icon"><use href="#i-sparkle"/></svg></span>
+  <header class="site-header" id="siteHeader">
+    <nav class="nav container" aria-label="Điều hướng chính">
+      <a class="brand" href="#top" aria-label="DeniaGPT — về đầu trang">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-sparkle"/></svg></span>
         <span class="brand-name">Denia<em>GPT</em></span>
       </a>
-      <div class="nav-links">
-        <a href="#features">Tính năng</a>
-        <a href="#persona">Nhân vật</a>
-        <a href="#stack">Công nghệ</a>
-        <a href="#deploy">Triển khai</a>
+      <ul class="nav-links">
+        <li><a href="#features" data-nav="features">Tính năng</a></li>
+        <li><a href="#persona" data-nav="persona">Nhân vật</a></li>
+        <li><a href="#stack" data-nav="stack">Công nghệ</a></li>
+        <li><a href="#deploy" data-nav="deploy">Triển khai</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm nav-gh" href="https://github.com/TDz888/DeniaGPT" target="_blank" rel="noopener">
+          <svg class="icon"><use href="#i-github"/></svg><span>GitHub</span>
+        </a>
+        <button class="nav-toggle" type="button" id="navToggle" aria-expanded="false" aria-controls="mobileMenu" aria-label="Mở menu">
+          <svg class="icon ico-open"><use href="#i-menu"/></svg>
+          <svg class="icon ico-close"><use href="#i-close"/></svg>
+        </button>
       </div>
-      <a class="btn btn-ghost btn-sm" href="https://github.com/TDz888/DeniaGPT" target="_blank" rel="noopener">
-        <svg class="icon"><use href="#i-github"/></svg>
-        <span>GitHub</span>
-      </a>
     </nav>
+    <div class="mobile-menu" id="mobileMenu" hidden>
+      <a href="#features">Tính năng</a>
+      <a href="#persona">Nhân vật</a>
+      <a href="#stack">Công nghệ</a>
+      <a href="#deploy">Triển khai</a>
+      <a class="btn btn-primary" href="https://github.com/TDz888/DeniaGPT" target="_blank" rel="noopener">
+        <svg class="icon"><use href="#i-github"/></svg> Xem trên GitHub
+      </a>
+    </div>
   </header>
 
   <main id="main">
-    <section class="hero container" id="top">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="pulse"></span> Rust · Discord · Railway</p>
-        <h1>Denia<span class="accent">GPT</span></h1>
-        <p class="lede">Bé AI dễ thương của Discord — viết bằng Rust, nhẹ như mây, nhanh như gió.</p>
-        <p class="sub">Trò chuyện tự nhiên với bộ nhớ hội thoại, tool calling gồm tìm kiếm web và shell, cùng lịch DM theo giờ Việt Nam.</p>
-        <div class="cta-row">
-          <a class="btn btn-primary" href="https://github.com/TDz888/DeniaGPT" target="_blank" rel="noopener">
-            Xem trên GitHub
-            <svg class="icon"><use href="#i-arrow-up-right"/></svg>
-          </a>
-          <a class="btn btn-secondary" href="#deploy">
-            Triển khai ngay
-            <svg class="icon"><use href="#i-arrow-right"/></svg>
-          </a>
-        </div>
-        <ul class="stat-row">
-          <li class="stat neu-sm">
-            <span class="stat-ico"><svg class="icon"><use href="#i-zap"/></svg></span>
-            <span><strong>~100ms</strong><small>khởi động</small></span>
-          </li>
-          <li class="stat neu-sm">
-            <span class="stat-ico"><svg class="icon"><use href="#i-cpu"/></svg></span>
-            <span><strong>~15MB</strong><small>RAM</small></span>
-          </li>
-          <li class="stat neu-sm">
-            <span class="stat-ico"><svg class="icon"><use href="#i-wrench"/></svg></span>
-            <span><strong>2</strong><small>tool</small></span>
-          </li>
-          <li class="stat neu-sm">
-            <span class="stat-ico"><svg class="icon"><use href="#i-database"/></svg></span>
-            <span><strong>20</strong><small>lượt nhớ</small></span>
-          </li>
-        </ul>
+    <section class="hero" id="top">
+      <div class="hero-bg" aria-hidden="true">
+        <span class="orb orb-a"></span>
+        <span class="orb orb-b"></span>
+        <span class="orb orb-c"></span>
+        <span class="grid-veil"></span>
+        <span class="petal p1"></span>
+        <span class="petal p2"></span>
+        <span class="petal p3"></span>
+        <span class="petal p4"></span>
+        <span class="petal p5"></span>
       </div>
 
-      <div class="hero-art" aria-hidden="true">
-        <span class="blob blob-a"></span>
-        <span class="blob blob-b"></span>
-        <span class="blob blob-c"></span>
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="hero-badge"><span class="pulse-dot"></span> Rust · Discord · Railway <span class="badge-sep">/</span> <span class="badge-soft">Open source</span></p>
+          <h1 class="hero-title">
+            <span class="title-line">Denia<span class="grad">GPT</span><span class="title-spark" aria-hidden="true"><svg class="icon"><use href="#i-sparkle"/></svg></span></span>
+          </h1>
+          <p class="hero-tagline">Bé AI dễ thương của Discord — <span class="hl">nhẹ như mây, nhanh như gió.</span></p>
+          <p class="hero-lede">Trò chuyện tự nhiên với bộ nhớ hội thoại, tool calling gồm tìm kiếm web và shell, cùng lịch DM theo giờ Việt Nam.</p>
 
-        <div class="float-tag tag-a neu-sm">
-          <svg class="icon"><use href="#i-database"/></svg> 20 / 20
-        </div>
-        <div class="float-tag tag-b neu-sm">
-          <svg class="icon"><use href="#i-clock"/></svg> 06:15
-        </div>
-
-        <div class="device neu-xl gloss">
-          <div class="device-bar">
-            <span></span><span></span><span></span>
+          <div class="hero-cta">
+            <a class="btn btn-primary btn-lg" href="https://github.com/TDz888/DeniaGPT" target="_blank" rel="noopener">
+              <svg class="icon"><use href="#i-github"/></svg> Xem trên GitHub
+              <svg class="icon"><use href="#i-arrow-up-right"/></svg>
+            </a>
+            <a class="btn btn-secondary btn-lg" href="#deploy">
+              <svg class="icon"><use href="#i-rocket"/></svg> Triển khai ngay
+            </a>
           </div>
-          <div class="device-head">
-            <span class="avatar"><svg class="icon"><use href="#i-sparkle"/></svg></span>
-            <div class="device-id">
-              <strong>Denia</strong>
-              <span class="online"><i></i> trực tuyến</span>
+
+          <ul class="hero-stats" aria-label="Thông số nổi bật">
+            <li class="stat">
+              <span class="stat-ico si-rose" aria-hidden="true"><svg class="icon"><use href="#i-zap"/></svg></span>
+              <span class="stat-val"><strong data-count="100" data-prefix="~" data-suffix="ms">~100ms</strong><small>khởi động</small></span>
+            </li>
+            <li class="stat">
+              <span class="stat-ico si-violet" aria-hidden="true"><svg class="icon"><use href="#i-cpu"/></svg></span>
+              <span class="stat-val"><strong data-count="15" data-prefix="~" data-suffix="MB">~15MB</strong><small>RAM</small></span>
+            </li>
+            <li class="stat">
+              <span class="stat-ico si-amber" aria-hidden="true"><svg class="icon"><use href="#i-wrench"/></svg></span>
+              <span class="stat-val"><strong data-count="2">2</strong><small>tool</small></span>
+            </li>
+            <li class="stat">
+              <span class="stat-ico si-mint" aria-hidden="true"><svg class="icon"><use href="#i-database"/></svg></span>
+              <span class="stat-val"><strong data-count="20">20</strong><small>lượt nhớ</small></span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="hero-stage" aria-hidden="true">
+          <span class="stage-halo"></span>
+
+          <div class="hero-chat chat-window">
+            <div class="win-bar">
+              <span class="win-dots"><i></i><i></i><i></i></span>
+              <span class="win-title"><svg class="icon"><use href="#i-hash"/></svg> denia-chat <em>/ #general</em></span>
+              <span class="win-status"><i></i> trực tuyến</span>
+            </div>
+            <div class="chat-feed">
+              <div class="chat-row me">
+                <span class="ava ava-u"><svg class="icon"><use href="#i-user"/></svg></span>
+                <div class="bubble-wrap">
+                  <div class="bubble">Denia ơi, tìm tin mới về Rust giúp mình</div>
+                  <span class="msg-time">21:04</span>
+                </div>
+              </div>
+              <div class="chat-row bot">
+                <span class="ava ava-d"><svg class="icon"><use href="#i-sparkle"/></svg></span>
+                <div class="bubble-wrap">
+                  <div class="bot-meta"><strong>Denia</strong><span class="chip-tool"><svg class="icon"><use href="#i-search"/></svg> search</span></div>
+                  <div class="bubble">Rust 1.76 vừa ra mắt với async closure. Bạn muốn em đọc chi tiết không? 🌸</div>
+                  <span class="reaction">💖 3</span>
+                </div>
+              </div>
+              <div class="chat-row me">
+                <span class="ava ava-u"><svg class="icon"><use href="#i-user"/></svg></span>
+                <div class="bubble-wrap">
+                  <div class="bubble">Đọc giúp mình phần thay đổi chính</div>
+                  <span class="msg-time">21:05</span>
+                </div>
+              </div>
+              <div class="chat-row bot">
+                <span class="ava ava-d"><svg class="icon"><use href="#i-sparkle"/></svg></span>
+                <div class="bubble-wrap">
+                  <div class="bot-meta"><strong>Denia</strong></div>
+                  <div class="bubble bubble-typing"><i></i><i></i><i></i></div>
+                </div>
+              </div>
+            </div>
+            <div class="chat-compose">
+              <span class="compose-plus">+</span>
+              <span class="compose-text">Nhắn cho Denia…</span>
+              <span class="compose-send"><svg class="icon"><use href="#i-send"/></svg></span>
             </div>
           </div>
-          <div class="msg msg-user">
-            <span class="avatar avatar-user"><svg class="icon"><use href="#i-user"/></svg></span>
-            <p>Denia ơi, tìm tin mới về Rust giúp mình</p>
+
+          <div class="float-card fc-mem">
+            <span class="fc-ico"><svg class="icon"><use href="#i-database"/></svg></span>
+            <div><small>Ký ức hội thoại</small><strong>20 / 20 lượt</strong></div>
           </div>
-          <div class="msg msg-bot">
-            <span class="avatar"><svg class="icon"><use href="#i-sparkle"/></svg></span>
-            <div class="msg-body">
-              <span class="tool-chip"><svg class="icon"><use href="#i-search"/></svg> search</span>
-              <p>Rust 1.76 vừa ra mắt với async closure. Bạn muốn em đọc chi tiết không?</p>
-            </div>
+          <div class="float-card fc-sched">
+            <span class="fc-ico fc-ico-sun"><svg class="icon"><use href="#i-clock"/></svg></span>
+            <div><small>Chào ngày mới</small><strong>06:15</strong></div>
           </div>
-          <div class="msg msg-user">
-            <span class="avatar avatar-user"><svg class="icon"><use href="#i-user"/></svg></span>
-            <p>Đọc giúp mình phần thay đổi chính</p>
-          </div>
+
+          <svg class="deco d1"><use href="#i-sparkle"/></svg>
+          <svg class="deco d2"><use href="#i-sparkle"/></svg>
+          <svg class="deco d3"><use href="#i-heart"/></svg>
         </div>
       </div>
     </section>
 
-    <section class="section container" id="features">
-      <header class="section-head reveal">
-        <p class="eyebrow">Tính năng</p>
-        <h2>Mọi thứ Denia làm được</h2>
-        <p class="section-desc">Bốn nhóm chức năng chính, gói gọn trong một bot Rust nhẹ và ổn định.</p>
-      </header>
+    <section class="section features" id="features">
+      <div class="container">
+        <header class="section-head split reveal">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-num">01</span> Tính năng</p>
+            <h2>Mọi thứ Denia <span class="grad-text">làm được</span></h2>
+          </div>
+          <p class="section-desc">Bốn nhóm chức năng chính, gói gọn trong một bot Rust nhẹ và ổn định.</p>
+        </header>
 
-      <div class="feature-row">
-        <div class="feature-text reveal">
-          <span class="feature-ico"><svg class="icon"><use href="#i-message"/></svg></span>
-          <h3>Trò chuyện có bộ nhớ</h3>
-          <p>Denia nhớ tối đa 20 lượt gần nhất trong mỗi kênh, đủ để theo mạch câu chuyện mà không tốn token.</p>
-          <ul class="check-list">
-            <li><svg class="icon"><use href="#i-check"/></svg> Kích hoạt bằng mention, reply, DM hoặc từ khoá</li>
-            <li><svg class="icon"><use href="#i-check"/></svg> Luôn reply vào đúng tin nhắn đã gọi bot</li>
-            <li><svg class="icon"><use href="#i-check"/></svg> Thả reaction trước khi trả lời</li>
-          </ul>
-        </div>
-        <div class="feature-visual reveal">
-          <div class="card neu-lg gloss">
-            <div class="mini-stack">
-              <div class="mini-msg user">Hôm nay trời đẹp quá</div>
-              <div class="mini-msg bot">Đúng rồi, nắng mai chiếu qua cửa sổ đẹp lắm</div>
-              <div class="mini-msg user">Chiều nay có mưa không em</div>
-            </div>
-            <div class="mini-foot neu-inset">
-              <svg class="icon"><use href="#i-database"/></svg>
-              <span>Đang nhớ 20 / 20 lượt</span>
+        <!-- 01 · Memory -->
+        <article class="feature">
+          <div class="feature-copy reveal">
+            <span class="feature-ico fi-rose" aria-hidden="true"><svg class="icon"><use href="#i-message"/></svg></span>
+            <h3>Trò chuyện có bộ nhớ</h3>
+            <p>Denia nhớ tối đa 20 lượt gần nhất trong mỗi kênh, đủ để theo mạch câu chuyện mà không tốn token.</p>
+            <ul class="ticks">
+              <li><span class="tick"><svg class="icon"><use href="#i-check"/></svg></span> Kích hoạt bằng mention, reply, DM hoặc từ khoá</li>
+              <li><span class="tick"><svg class="icon"><use href="#i-check"/></svg></span> Luôn reply vào đúng tin nhắn đã gọi bot</li>
+              <li><span class="tick"><svg class="icon"><use href="#i-check"/></svg></span> Thả reaction dễ thương trước khi trả lời</li>
+            </ul>
+          </div>
+          <div class="feature-stage stage-rose reveal">
+            <div class="ui-card light mem-card">
+              <div class="mini-thread">
+                <div class="mini-row right"><div class="mini-bubble">Hôm nay trời đẹp quá</div></div>
+                <div class="mini-row"><span class="mini-ava" aria-hidden="true">✦</span><div class="mini-bubble">Đúng rồi, nắng mai chiếu qua cửa sổ đẹp lắm ☀️</div></div>
+                <div class="mini-row right"><div class="mini-bubble">Chiều nay có mưa không em?</div></div>
+                <div class="mini-row"><span class="mini-ava" aria-hidden="true">✦</span><div class="mini-bubble">Em xem dự báo rồi, chiều nay có mưa rào nhẹ đó nha 🌦️</div></div>
+              </div>
+              <div class="mem-meter">
+                <div class="mem-head">
+                  <span><svg class="icon"><use href="#i-database"/></svg> Ký ức kênh</span>
+                  <strong>20 / 20 lượt</strong>
+                </div>
+                <div class="mem-track"><span class="mem-fill"></span></div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
+        </article>
 
-      <div class="feature-row reverse">
-        <div class="feature-text reveal">
-          <span class="feature-ico"><svg class="icon"><use href="#i-wrench"/></svg></span>
-          <h3>Tool calling thực thụ</h3>
-          <p>Model tự quyết định gọi tool khi cần, kết quả được đưa ngược vào hội thoại để Denia diễn giải.</p>
-          <ul class="check-list">
-            <li><svg class="icon"><use href="#i-search"/></svg> <strong>search</strong> — tìm web qua Tavily, tối đa 5 nguồn</li>
-            <li><svg class="icon"><use href="#i-terminal"/></svg> <strong>execute_shell</strong> — chỉ Admin, timeout 30 giây</li>
-            <li><svg class="icon"><use href="#i-shield"/></svg> Giới hạn output và ghi log đầy đủ</li>
-          </ul>
-        </div>
-        <div class="feature-visual reveal">
-          <div class="card neu-lg gloss">
-            <div class="search-pill neu-inset">
-              <svg class="icon"><use href="#i-search"/></svg>
-              <span>tin mới về Rust</span>
-            </div>
-            <div class="result-line"><span class="dot"></span> Rust 1.76 release notes</div>
-            <div class="result-line"><span class="dot"></span> Async closure trong std</div>
-            <div class="terminal neu-inset">
-              <div class="term-line"><span class="prompt">$</span> execute_shell</div>
-              <div class="term-line"><span class="prompt">></span> uptime</div>
-              <div class="term-line out">14 days, 3:20 load 0.08</div>
+        <!-- 02 · Tools -->
+        <article class="feature flip">
+          <div class="feature-copy reveal">
+            <span class="feature-ico fi-violet" aria-hidden="true"><svg class="icon"><use href="#i-wrench"/></svg></span>
+            <h3>Tool calling thực thụ</h3>
+            <p>Model tự quyết định gọi tool khi cần, kết quả được đưa ngược vào hội thoại để Denia diễn giải.</p>
+            <ul class="ticks">
+              <li><span class="tick"><svg class="icon"><use href="#i-search"/></svg></span> <span><strong>search</strong> — tìm web qua Tavily, tối đa 5 nguồn, timeout 20 giây</span></li>
+              <li><span class="tick"><svg class="icon"><use href="#i-terminal"/></svg></span> <span><strong>execute_shell</strong> — chỉ Admin, timeout 30 giây</span></li>
+              <li><span class="tick"><svg class="icon"><use href="#i-shield"/></svg></span> Giới hạn output (16KB stdout) và ghi log đầy đủ</li>
+            </ul>
+          </div>
+          <div class="feature-stage stage-violet reveal">
+            <div class="tool-stack" aria-hidden="true">
+              <div class="ui-card dark search-card">
+                <div class="tool-line">
+                  <span class="chip-tool"><svg class="icon"><use href="#i-search"/></svg> search</span>
+                  <span class="tool-query">"tin mới về Rust"</span>
+                  <span class="tool-meta">Tavily</span>
+                </div>
+                <div class="search-results">
+                  <div class="s-result">
+                    <span class="s-dot"></span>
+                    <div><strong>Rust 1.76 release notes</strong><small>blog.rust-lang.org</small></div>
+                    <svg class="icon"><use href="#i-arrow-up-right"/></svg>
+                  </div>
+                  <div class="s-result">
+                    <span class="s-dot"></span>
+                    <div><strong>Async closure trong std</strong><small>doc.rust-lang.org</small></div>
+                    <svg class="icon"><use href="#i-arrow-up-right"/></svg>
+                  </div>
+                </div>
+                <div class="search-foot"><span>Tối đa 5 nguồn</span><span>·</span><span>timeout 20s</span></div>
+              </div>
+              <div class="ui-card dark term-card">
+                <div class="term-bar">
+                  <span class="term-title"><svg class="icon"><use href="#i-terminal"/></svg> execute_shell</span>
+                  <span class="badge-admin"><svg class="icon"><use href="#i-shield"/></svg> Admin</span>
+                </div>
+                <pre class="term-body"><span class="t-p">$</span> uptime
+<span class="t-o">14 days, 3:20 · load 0.08</span>
+<span class="t-p">$</span> <span class="caret"></span></pre>
+                <div class="term-foot"><span>timeout 30s</span><span>stderr 4KB</span></div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
+        </article>
 
-      <div class="feature-row">
-        <div class="feature-text reveal">
-          <span class="feature-ico"><svg class="icon"><use href="#i-clock"/></svg></span>
-          <h3>Lịch DM theo giờ Việt Nam</h3>
-          <p>Một scheduler chạy nền gửi tin chào buổi sáng và chúc ngủ ngon cho Admin mỗi ngày.</p>
-          <ul class="check-list">
-            <li><svg class="icon"><use href="#i-check"/></svg> 06:15 — chào ngày mới</li>
-            <li><svg class="icon"><use href="#i-check"/></svg> 22:00 — chúc ngủ ngon</li>
-            <li><svg class="icon"><use href="#i-check"/></svg> Nội dung do AI sinh theo phong cách Denia</li>
-          </ul>
-        </div>
-        <div class="feature-visual reveal">
-          <div class="card neu-lg gloss schedule-card">
-            <div class="clock-face neu-inset">
-              <svg viewBox="0 0 100 100" aria-hidden="true">
-                <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(122,104,150,.25)" stroke-width="2"/>
-                <circle cx="50" cy="50" r="34" fill="none" stroke="rgba(122,104,150,.12)" stroke-width="1"/>
-                <line x1="50" y1="50" x2="50" y2="24" stroke="#3A2E4A" stroke-width="3.5" stroke-linecap="round"/>
-                <line x1="50" y1="50" x2="67" y2="59" stroke="#3A2E4A" stroke-width="3.5" stroke-linecap="round"/>
-                <circle cx="50" cy="50" r="4" fill="#E58FB4"/>
-              </svg>
-            </div>
-            <div class="time-pills">
-              <span class="time-pill neu-sm"><svg class="icon"><use href="#i-clock"/></svg> 06:15 Sáng</span>
-              <span class="time-pill neu-sm"><svg class="icon"><use href="#i-clock"/></svg> 22:00 Tối</span>
+        <!-- 03 · Scheduler -->
+        <article class="feature">
+          <div class="feature-copy reveal">
+            <span class="feature-ico fi-amber" aria-hidden="true"><svg class="icon"><use href="#i-clock"/></svg></span>
+            <h3>Lịch DM theo giờ Việt Nam</h3>
+            <p>Một scheduler chạy nền gửi tin chào buổi sáng và chúc ngủ ngon cho Admin mỗi ngày.</p>
+            <ul class="ticks">
+              <li><span class="tick"><svg class="icon"><use href="#i-sun"/></svg></span> <span><strong>06:15</strong> — chào ngày mới thật ngọt</span></li>
+              <li><span class="tick"><svg class="icon"><use href="#i-moon"/></svg></span> <span><strong>22:00</strong> — chúc ngủ ngon trước khi tắt đèn</span></li>
+              <li><span class="tick"><svg class="icon"><use href="#i-sparkle"/></svg></span> Nội dung do AI sinh theo đúng phong cách Denia</li>
+            </ul>
+          </div>
+          <div class="feature-stage stage-amber reveal">
+            <div class="ui-card light sched-card">
+              <div class="clock-panel">
+                <svg class="clock-svg" viewBox="0 0 120 120" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#FF6BA8"/>
+                      <stop offset="1" stop-color="#7A4DFF"/>
+                    </linearGradient>
+                  </defs>
+                  <circle cx="60" cy="60" r="52" class="clock-track"/>
+                  <circle cx="60" cy="60" r="52" class="clock-arc"/>
+                  <circle cx="60" cy="60" r="41" class="clock-ticks"/>
+                  <g class="hand hand-hour" transform="rotate(187.5 60 60)"><line x1="60" y1="60" x2="60" y2="37"/></g>
+                  <g class="hand hand-min" transform="rotate(90 60 60)"><line x1="60" y1="60" x2="60" y2="28"/></g>
+                  <g class="hand hand-sec" transform="rotate(0 60 60)"><line x1="60" y1="66" x2="60" y2="23"/></g>
+                  <circle cx="60" cy="60" r="4.5" class="clock-pin"/>
+                </svg>
+                <div class="clock-info">
+                  <small>Bây giờ ở Việt Nam</small>
+                  <strong id="vnTime">06:15</strong>
+                  <span id="vnDate">GMT+7 · Asia/Ho_Chi_Minh</span>
+                </div>
+              </div>
+              <div class="sched-rows">
+                <div class="sched-row" data-sched="morning">
+                  <span class="sched-ico sun" aria-hidden="true"><svg class="icon"><use href="#i-sun"/></svg></span>
+                  <div><strong>06:15</strong><small>Chào ngày mới</small></div>
+                  <span class="status-pill"><i></i> Bật</span>
+                </div>
+                <div class="sched-row" data-sched="night">
+                  <span class="sched-ico moon" aria-hidden="true"><svg class="icon"><use href="#i-moon"/></svg></span>
+                  <div><strong>22:00</strong><small>Chúc ngủ ngon</small></div>
+                  <span class="status-pill"><i></i> Bật</span>
+                </div>
+              </div>
+              <p class="sched-note"><svg class="icon"><use href="#i-sparkle"/></svg> Nội dung do AI sinh theo phong cách Denia</p>
             </div>
           </div>
-        </div>
-      </div>
+        </article>
 
-      <div class="feature-row reverse">
-        <div class="feature-text reveal">
-          <span class="feature-ico"><svg class="icon"><use href="#i-command"/></svg></span>
-          <h3>Slash command gọn gàng</h3>
-          <p>Quản lý bot ngay trong Discord, không cần mở terminal hay bảng điều khiển riêng.</p>
-          <ul class="check-list">
-            <li><svg class="icon"><use href="#i-check"/></svg> <code>/status</code> — ping, CPU, RAM, trạng thái API key</li>
-            <li><svg class="icon"><use href="#i-check"/></svg> <code>/changeapikey</code> — đổi cấu hình, chỉ Admin</li>
-            <li><svg class="icon"><use href="#i-check"/></svg> <code>/clearmemory</code> — xoá bộ nhớ kênh, chỉ Admin</li>
-          </ul>
-        </div>
-        <div class="feature-visual reveal">
-          <div class="card neu-lg gloss command-card">
-            <div class="cmd-row neu-sm">
-              <code>/status</code>
-              <span>Trạng thái bot</span>
+        <!-- 04 · Slash commands -->
+        <article class="feature flip">
+          <div class="feature-copy reveal">
+            <span class="feature-ico fi-mint" aria-hidden="true"><svg class="icon"><use href="#i-command"/></svg></span>
+            <h3>Slash command gọn gàng</h3>
+            <p>Quản lý bot ngay trong Discord, không cần mở terminal hay bảng điều khiển riêng.</p>
+            <ul class="ticks">
+              <li><span class="tick"><svg class="icon"><use href="#i-check"/></svg></span> <span><code>/status</code> — ping, CPU, RAM, trạng thái API key</span></li>
+              <li><span class="tick"><svg class="icon"><use href="#i-check"/></svg></span> <span><code>/changeapikey</code> — đổi cấu hình, chỉ Admin</span></li>
+              <li><span class="tick"><svg class="icon"><use href="#i-check"/></svg></span> <span><code>/clearmemory</code> — xoá bộ nhớ kênh, chỉ Admin</span></li>
+            </ul>
+          </div>
+          <div class="feature-stage stage-mint reveal">
+            <div class="ui-card dark cmd-card">
+              <div class="cmd-tabs" role="tablist" aria-label="Khám phá slash commands">
+                <button class="cmd-tab" type="button" role="tab" id="tab-status" aria-selected="true" aria-controls="panel-status" tabindex="0"><span class="slash">/</span>status</button>
+                <button class="cmd-tab" type="button" role="tab" id="tab-key" aria-selected="false" aria-controls="panel-key" tabindex="-1"><span class="slash">/</span>changeapikey</button>
+                <button class="cmd-tab" type="button" role="tab" id="tab-clear" aria-selected="false" aria-controls="panel-clear" tabindex="-1"><span class="slash">/</span>clearmemory</button>
+              </div>
+              <div class="cmd-panels">
+                <div class="cmd-panel" role="tabpanel" id="panel-status" aria-labelledby="tab-status">
+                  <div class="cmd-result">
+                    <div class="cmd-result-head">
+                      <span class="cmd-ico ci-rose"><svg class="icon"><use href="#i-activity"/></svg></span>
+                      <div><strong class="cmd-name">/status</strong><small>Trạng thái bot</small></div>
+                      <span class="perm perm-all">Mọi người</span>
+                    </div>
+                    <div class="cmd-output">
+                      <div class="kv"><span>Ping</span><b>42 ms</b></div>
+                      <div class="kv"><span>CPU</span><b>3%</b></div>
+                      <div class="kv"><span>RAM</span><b>18 MB</b></div>
+                      <div class="kv"><span>API key</span><b class="ok">Hoạt động</b></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="cmd-panel" role="tabpanel" id="panel-key" aria-labelledby="tab-key" hidden>
+                  <div class="cmd-result">
+                    <div class="cmd-result-head">
+                      <span class="cmd-ico ci-violet"><svg class="icon"><use href="#i-key"/></svg></span>
+                      <div><strong class="cmd-name">/changeapikey</strong><small>Đổi API key, base URL hoặc model</small></div>
+                      <span class="perm perm-admin">Admin</span>
+                    </div>
+                    <div class="cmd-output stack">
+                      <div class="kv"><span>API key</span><b>••••••••••••</b></div>
+                      <div class="kv"><span>Base URL</span><b>https://100milionseek.top/v1</b></div>
+                      <div class="kv"><span>Model</span><b>deepseek-v4.1-flash-free</b></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="cmd-panel" role="tabpanel" id="panel-clear" aria-labelledby="tab-clear" hidden>
+                  <div class="cmd-result">
+                    <div class="cmd-result-head">
+                      <span class="cmd-ico ci-mint"><svg class="icon"><use href="#i-trash"/></svg></span>
+                      <div><strong class="cmd-name">/clearmemory</strong><small>Xoá bộ nhớ hội thoại kênh hiện tại</small></div>
+                      <span class="perm perm-admin">Admin</span>
+                    </div>
+                    <div class="cmd-cleared">
+                      <svg class="icon"><use href="#i-check"/></svg>
+                      <span>Đã xoá <strong>20 lượt</strong> ký ức trong kênh này. Denia bắt đầu lại từ đầu nha!</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="cmd-row neu-sm">
-              <code>/changeapikey</code>
-              <span>Admin</span>
-            </div>
-            <div class="cmd-row neu-sm">
-              <code>/clearmemory</code>
-              <span>Admin</span>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section class="section persona-section" id="persona">
+      <div class="container">
+        <div class="persona-shell reveal">
+          <div class="persona-bg" aria-hidden="true">
+            <span class="p-orb p-orb-a"></span>
+            <span class="p-orb p-orb-b"></span>
+            <span class="grid-veil"></span>
+            <svg class="p-deco pd1"><use href="#i-sparkle"/></svg>
+            <svg class="p-deco pd2"><use href="#i-sparkle"/></svg>
+            <svg class="p-deco pd3"><use href="#i-heart"/></svg>
+          </div>
+
+          <header class="persona-head reveal">
+            <p class="eyebrow eyebrow-dark"><span class="eyebrow-num">02</span> Nhân vật</p>
+            <h2>Không phải <span class="grad-text-bright">cỗ máy trả lời</span></h2>
+            <p class="section-desc">Denia được viết bằng một system prompt riêng, giữ giọng điệu tự nhiên và thống nhất qua mọi cuộc trò chuyện.</p>
+          </header>
+
+          <div class="persona-grid">
+            <ul class="traits reveal" data-stagger>
+              <li class="trait reveal"><span class="trait-ico t-rose" aria-hidden="true"><svg class="icon"><use href="#i-heart"/></svg></span><span>Xưng <strong>"em"</strong>, gọi bạn là <strong>"bạn"</strong> hoặc tên riêng</span></li>
+              <li class="trait reveal"><span class="trait-ico t-violet" aria-hidden="true"><svg class="icon"><use href="#i-sparkle"/></svg></span><span>Một đến hai emoji mỗi tin, dễ thương nhưng không spam</span></li>
+              <li class="trait reveal"><span class="trait-ico t-amber" aria-hidden="true"><svg class="icon"><use href="#i-zap"/></svg></span><span>Trả lời ngắn gọn, đi thẳng vào trọng tâm</span></li>
+              <li class="trait reveal"><span class="trait-ico t-mint" aria-hidden="true"><svg class="icon"><use href="#i-message"/></svg></span><span>Không tự giới thiệu bản thân mỗi lần mở lời</span></li>
+              <li class="trait reveal"><span class="trait-ico t-sky" aria-hidden="true"><svg class="icon"><use href="#i-layers"/></svg></span><span>Trả lời đúng ngôn ngữ bạn đang dùng</span></li>
+              <li class="trait reveal"><span class="trait-ico t-rose" aria-hidden="true"><svg class="icon"><use href="#i-clock"/></svg></span><span>Luôn biết giờ Việt Nam hiện tại</span></li>
+            </ul>
+
+            <div class="chat-window persona-chat reveal" aria-hidden="true">
+              <div class="win-bar">
+                <span class="win-dots"><i></i><i></i><i></i></span>
+                <span class="win-title"><svg class="icon"><use href="#i-sparkle"/></svg> Denia</span>
+                <span class="win-status"><i></i> đang trò chuyện</span>
+              </div>
+              <div class="chat-feed">
+                <div class="chat-row me">
+                  <span class="ava ava-u"><svg class="icon"><use href="#i-user"/></svg></span>
+                  <div class="bubble-wrap">
+                    <div class="bubble">Denia ơi, dạo này có gì mới không?</div>
+                    <span class="msg-time">20:12</span>
+                  </div>
+                </div>
+                <div class="chat-row bot">
+                  <span class="ava ava-d"><svg class="icon"><use href="#i-sparkle"/></svg></span>
+                  <div class="bubble-wrap">
+                    <div class="bot-meta"><strong>Denia</strong><span class="chip-tool"><svg class="icon"><use href="#i-search"/></svg> search</span></div>
+                    <div class="bubble">Có vài tin về bản cập nhật mới của Rust nè 🌸 Bạn muốn em tóm tắt hay đọc chi tiết?</div>
+                  </div>
+                </div>
+                <div class="chat-row me">
+                  <span class="ava ava-u"><svg class="icon"><use href="#i-user"/></svg></span>
+                  <div class="bubble-wrap">
+                    <div class="bubble">Tóm tắt ngắn thôi</div>
+                    <span class="msg-time">20:13</span>
+                  </div>
+                </div>
+                <div class="chat-row bot">
+                  <span class="ava ava-d"><svg class="icon"><use href="#i-sparkle"/></svg></span>
+                  <div class="bubble-wrap">
+                    <div class="bot-meta"><strong>Denia</strong></div>
+                    <div class="bubble">Bản mới thêm async closure và cải thiện thời gian build khoảng 8 phần trăm. Gọn vậy thôi nha ✨</div>
+                    <span class="reaction">🌸 2</span>
+                  </div>
+                </div>
+              </div>
+              <div class="chat-compose">
+                <span class="compose-plus">+</span>
+                <span class="compose-text">Nhắn cho Denia…</span>
+                <span class="compose-send"><svg class="icon"><use href="#i-send"/></svg></span>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </section>
+    <section class="section stack-section" id="stack">
+      <div class="container">
+        <header class="section-head split reveal">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-num">03</span> Công nghệ</p>
+            <h2>Rust thuần, <span class="grad-text">không bloat</span></h2>
+          </div>
+          <p class="section-desc">Mỗi thành phần đều có lý do tồn tại, không kéo theo dependency thừa.</p>
+        </header>
 
-    <section class="section container" id="persona">
-      <header class="section-head reveal">
-        <p class="eyebrow">Nhân vật</p>
-        <h2>Không phải cỗ máy trả lời</h2>
-        <p class="section-desc">Denia được viết bằng một system prompt riêng, giữ giọng điệu tự nhiên và thống nhất qua mọi cuộc trò chuyện.</p>
-      </header>
+        <div class="bento" data-stagger>
+          <article class="bento-card bento-rust reveal">
+            <div class="rust-top">
+              <span class="tech-ico tech-coral" aria-hidden="true"><svg class="icon"><use href="#i-cpu"/></svg></span>
+              <span class="badge-soft">Ngôn ngữ chính</span>
+            </div>
+            <h3>Rust 1.75+</h3>
+            <p>An toàn bộ nhớ lúc compile, hiệu năng native, khởi động chỉ ~100ms.</p>
+            <div class="rust-code" aria-hidden="true">
+              <span><i>fn</i> main() {</span>
+              <span>&nbsp;&nbsp;denia::<i>run</i>().<i>await</i>;</span>
+              <span>}</span>
+            </div>
+            <ul class="rust-chips" aria-label="Đặc điểm nổi bật">
+              <li>0 GC</li>
+              <li>Async thuần</li>
+              <li>~15MB RAM</li>
+            </ul>
+          </article>
 
-      <div class="persona-grid">
-        <div class="persona-traits reveal">
-          <div class="trait neu-sm">
-            <span class="trait-ico"><svg class="icon"><use href="#i-heart"/></svg></span>
-            <span>Xưng "em", gọi bạn là "bạn" hoặc tên riêng</span>
-          </div>
-          <div class="trait neu-sm">
-            <span class="trait-ico"><svg class="icon"><use href="#i-sparkle"/></svg></span>
-            <span>Một đến hai emoji mỗi tin, không spam</span>
-          </div>
-          <div class="trait neu-sm">
-            <span class="trait-ico"><svg class="icon"><use href="#i-zap"/></svg></span>
-            <span>Trả lời ngắn, đi thẳng vào trọng tâm</span>
-          </div>
-          <div class="trait neu-sm">
-            <span class="trait-ico"><svg class="icon"><use href="#i-message"/></svg></span>
-            <span>Không tự giới thiệu bản thân mỗi lần mở lời</span>
-          </div>
-          <div class="trait neu-sm">
-            <span class="trait-ico"><svg class="icon"><use href="#i-layers"/></svg></span>
-            <span>Trả lời đúng ngôn ngữ bạn đang dùng</span>
-          </div>
-          <div class="trait neu-sm">
-            <span class="trait-ico"><svg class="icon"><use href="#i-clock"/></svg></span>
-            <span>Luôn biết giờ Việt Nam hiện tại</span>
-          </div>
+          <article class="bento-card bento-tokio reveal">
+            <span class="tech-ico tech-violet" aria-hidden="true"><svg class="icon"><use href="#i-zap"/></svg></span>
+            <div><h3>Tokio</h3><p>Async runtime</p></div>
+          </article>
+
+          <article class="bento-card bento-serenity reveal">
+            <span class="tech-ico tech-blurple" aria-hidden="true"><svg class="icon"><use href="#i-message"/></svg></span>
+            <div><h3>serenity</h3><p>Discord API</p></div>
+          </article>
+
+          <article class="bento-card bento-poise reveal">
+            <span class="tech-ico tech-indigo" aria-hidden="true"><svg class="icon"><use href="#i-command"/></svg></span>
+            <div><h3>poise</h3><p>Command framework</p></div>
+          </article>
+
+          <article class="bento-card bento-tavily reveal">
+            <span class="tech-ico tech-teal" aria-hidden="true"><svg class="icon"><use href="#i-search"/></svg></span>
+            <div><h3>Tavily</h3><p>Tìm kiếm web</p></div>
+          </article>
+
+          <article class="bento-card bento-railway bento-wide reveal">
+            <span class="tech-ico tech-indigo2" aria-hidden="true"><svg class="icon"><use href="#i-cloud"/></svg></span>
+            <div><h3>Railway</h3><p>Triển khai bằng Dockerfile, tự restart khi lỗi, chạy 24/7.</p></div>
+          </article>
+
+          <article class="bento-card bento-docker bento-wide reveal">
+            <span class="tech-ico tech-sky" aria-hidden="true"><svg class="icon"><use href="#i-layers"/></svg></span>
+            <div><h3>Docker</h3><p>Multi-stage build với cargo-chef</p></div>
+          </article>
         </div>
 
-        <div class="chat-card neu-lg gloss reveal">
-          <div class="chat-head">
-            <span class="avatar"><svg class="icon"><use href="#i-sparkle"/></svg></span>
-            <div>
-              <strong>Denia</strong>
-              <span class="online"><i></i> đang trò chuyện</span>
-            </div>
+        <div class="compare reveal">
+          <div class="compare-copy">
+            <p class="eyebrow"><span class="eyebrow-num">✦</span> Vì sao Rust?</p>
+            <h3>Nhanh hơn, nhẹ hơn,<br><span class="grad-text">an toàn hơn.</span></h3>
+            <p>Denia được viết lại hoàn toàn bằng Rust so với bản Python cũ — cùng tính năng, nhưng tiết kiệm tài nguyên và ổn định hơn hẳn.</p>
           </div>
-          <div class="msg msg-user">
-            <span class="avatar avatar-user"><svg class="icon"><use href="#i-user"/></svg></span>
-            <p>Denia ơi, dạo này có gì mới không?</p>
-          </div>
-          <div class="msg msg-bot">
-            <span class="avatar"><svg class="icon"><use href="#i-sparkle"/></svg></span>
-            <div class="msg-body">
-              <span class="tool-chip"><svg class="icon"><use href="#i-search"/></svg> search</span>
-              <p>Có vài tin về bản cập nhật mới của Rust nè. Bạn muốn em tóm tắt hay đọc chi tiết?</p>
-            </div>
-          </div>
-          <div class="msg msg-user">
-            <span class="avatar avatar-user"><svg class="icon"><use href="#i-user"/></svg></span>
-            <p>Tóm tắt ngắn thôi</p>
-          </div>
-          <div class="msg msg-bot">
-            <span class="avatar"><svg class="icon"><use href="#i-sparkle"/></svg></span>
-            <div class="msg-body">
-              <p>Bản mới thêm async closure và cải thiện thời gian build khoảng 8 phần trăm. Gọn vậy thôi nha.</p>
-            </div>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Bảng so sánh Python bản cũ và Rust hiện tại">
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th scope="col">Tiêu chí</th>
+                  <th scope="col">Python <small>bản cũ</small></th>
+                  <th scope="col" class="col-new">Rust <small>hiện tại</small></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Khởi động</th><td>~2–3 giây</td><td class="col-new">~100ms</td></tr>
+                <tr><th scope="row">RAM</th><td>~80–120 MB</td><td class="col-new">~15–25 MB</td></tr>
+                <tr><th scope="row">Đồng thời</th><td>GIL hạn chế</td><td class="col-new">Async thuần</td></tr>
+                <tr><th scope="row">Image Docker</th><td>~150 MB</td><td class="col-new">~30 MB</td></tr>
+                <tr><th scope="row">An toàn bộ nhớ</th><td>Lỗi lúc chạy</td><td class="col-new">Kiểm tra lúc compile</td></tr>
+                <tr><th scope="row">Tool call</th><td>Không hỗ trợ</td><td class="col-new">search + execute_shell</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
     </section>
+    <section class="section deploy-section" id="deploy">
+      <div class="container">
+        <header class="section-head split reveal">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-num">04</span> Triển khai</p>
+            <h2>Chạy bot trong <span class="grad-text">bốn bước</span></h2>
+          </div>
+          <p class="section-desc">Dockerfile đã có sẵn trong repo. Việc còn lại chỉ là thêm biến môi trường và bấm Deploy.</p>
+        </header>
 
-    <section class="section container" id="stack">
-      <header class="section-head reveal">
-        <p class="eyebrow">Công nghệ</p>
-        <h2>Rust thuần, không bloat</h2>
-        <p class="section-desc">Mỗi thành phần đều có lý do tồn tại, không kéo theo dependency thừa.</p>
-      </header>
-
-      <div class="stack-grid" data-stagger>
-        <article class="stack-item neu-sm span-4 reveal">
-          <span class="stack-ico"><svg class="icon"><use href="#i-cpu"/></svg></span>
-          <strong>Rust 1.75+</strong>
-          <small>Ngôn ngữ chính</small>
-        </article>
-        <article class="stack-item neu-sm span-2 reveal">
-          <span class="stack-ico"><svg class="icon"><use href="#i-zap"/></svg></span>
-          <strong>Tokio</strong>
-          <small>Async runtime</small>
-        </article>
-        <article class="stack-item neu-sm span-2 reveal">
-          <span class="stack-ico"><svg class="icon"><use href="#i-message"/></svg></span>
-          <strong>serenity</strong>
-          <small>Discord API</small>
-        </article>
-        <article class="stack-item neu-sm span-2 reveal">
-          <span class="stack-ico"><svg class="icon"><use href="#i-command"/></svg></span>
-          <strong>poise</strong>
-          <small>Command framework</small>
-        </article>
-        <article class="stack-item neu-sm span-2 reveal">
-          <span class="stack-ico"><svg class="icon"><use href="#i-search"/></svg></span>
-          <strong>Tavily</strong>
-          <small>Tìm kiếm web</small>
-        </article>
-        <article class="stack-item neu-sm span-7 reveal">
-          <span class="stack-ico"><svg class="icon"><use href="#i-cloud"/></svg></span>
-          <strong>Railway</strong>
-          <small>Triển khai bằng Dockerfile, restart tự động khi lỗi</small>
-        </article>
-        <article class="stack-item neu-sm span-5 reveal">
-          <span class="stack-ico"><svg class="icon"><use href="#i-layers"/></svg></span>
-          <strong>Docker</strong>
-          <small>Multi-stage build với cargo-chef</small>
-        </article>
-      </div>
-    </section>
-
-    <section class="section container" id="deploy">
-      <header class="section-head reveal">
-        <p class="eyebrow">Triển khai</p>
-        <h2>Chạy bot trong bốn bước</h2>
-        <p class="section-desc">Dockerfile đã có sẵn trong repo. Việc còn lại chỉ là thêm biến môi trường và bấm Deploy.</p>
-      </header>
-
-      <div class="deploy-grid">
-        <div class="code-card reveal">
-          <div class="code-head">
-            <div class="code-dots"><span></span><span></span><span></span></div>
-            <span class="code-lang">bash</span>
-            <button class="copy-btn" type="button" data-copy="git clone https://github.com/TDz888/DeniaGPT.git
+        <div class="deploy-grid">
+          <div class="deploy-left reveal">
+            <div class="code-card">
+              <div class="code-head">
+                <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="code-file"><svg class="icon"><use href="#i-terminal"/></svg> terminal — bash</span>
+                <button class="copy-btn" type="button" data-copy="git clone https://github.com/TDz888/DeniaGPT.git
 cd DeniaGPT
 cp .env.example .env
-cargo run --release" aria-label="Sao chép lệnh">
-              <svg class="icon"><use href="#i-copy"/></svg>
-              <span>Copy</span>
-            </button>
+cargo run --release" aria-label="Sao chép các lệnh chạy Denia">
+                  <svg class="icon ico-copy"><use href="#i-copy"/></svg>
+                  <svg class="icon ico-done"><use href="#i-check"/></svg>
+                  <span class="copy-label">Copy</span>
+                </button>
+              </div>
+              <div class="code-body" aria-label="Các lệnh chạy Denia ở máy local">
+                <div class="code-line"><span class="ln" aria-hidden="true">1</span><code><span class="c-cmd">git clone</span> <span class="c-url">https://github.com/TDz888/DeniaGPT.git</span></code></div>
+                <div class="code-line"><span class="ln" aria-hidden="true">2</span><code><span class="c-cmd">cd</span> DeniaGPT</code></div>
+                <div class="code-line"><span class="ln" aria-hidden="true">3</span><code>&nbsp;</code></div>
+                <div class="code-line"><span class="ln" aria-hidden="true">4</span><code><span class="c-cmd">cp</span> .env.example .env</code></div>
+                <div class="code-line"><span class="ln" aria-hidden="true">5</span><code><span class="c-comment"># điền token và API key vào .env</span></code></div>
+                <div class="code-line"><span class="ln" aria-hidden="true">6</span><code>&nbsp;</code></div>
+                <div class="code-line"><span class="ln" aria-hidden="true">7</span><code><span class="c-cmd">cargo run</span> <span class="c-flag">--release</span></code></div>
+              </div>
+            </div>
+
+            <div class="env-row">
+              <span class="env-label"><svg class="icon"><use href="#i-key"/></svg> Biến môi trường</span>
+              <ul>
+                <li>DISCORD_TOKEN</li>
+                <li>AI_API_KEY</li>
+                <li>AI_BASE_URL</li>
+                <li>AI_MODEL</li>
+                <li>ADMIN_ID</li>
+                <li class="opt">TAVILY_API_KEY <span>tuỳ chọn</span></li>
+              </ul>
+            </div>
           </div>
-          <pre class="code-body"><code><span class="c-dim">git clone</span> https://github.com/TDz888/DeniaGPT.git
-<span class="c-dim">cd</span> DeniaGPT
 
-<span class="c-dim">cp</span> .env.example .env
-<span class="c-comment"># điền token và API key vào .env</span>
-
-<span class="c-dim">cargo run</span> --release</code></pre>
+          <ol class="steps reveal" data-stagger>
+            <li class="step reveal">
+              <span class="step-num">01</span>
+              <div class="step-body">
+                <h3>Fork hoặc clone repo</h3>
+                <p>Sao chép DeniaGPT về máy hoặc fork lên tài khoản GitHub của bạn.</p>
+              </div>
+            </li>
+            <li class="step reveal">
+              <span class="step-num">02</span>
+              <div class="step-body">
+                <h3>Thêm biến môi trường</h3>
+                <p>DISCORD_TOKEN, AI_API_KEY, ADMIN_ID cùng các biến tuỳ chọn như AI_MODEL hay TAVILY_API_KEY.</p>
+              </div>
+            </li>
+            <li class="step reveal">
+              <span class="step-num">03</span>
+              <div class="step-body">
+                <h3>Deploy lên Railway</h3>
+                <p>New Project, chọn Deploy from GitHub, chọn repo. Railway tự build bằng Dockerfile.</p>
+              </div>
+            </li>
+            <li class="step reveal">
+              <span class="step-num">04</span>
+              <div class="step-body">
+                <h3>Mời bot vào server</h3>
+                <p>Dùng OAuth2 URL từ Developer Portal để thêm bot vào server Discord.</p>
+              </div>
+            </li>
+          </ol>
         </div>
 
-        <ol class="steps reveal" data-stagger>
-          <li class="step neu-sm">
-            <span class="step-num">01</span>
+        <div class="notes">
+          <div class="note note-amber reveal">
+            <span class="note-ico" aria-hidden="true"><svg class="icon"><use href="#i-cloud"/></svg></span>
             <div>
-              <h4>Fork hoặc clone repo</h4>
-              <p>Sao chép DeniaGPT về máy hoặc fork lên tài khoản GitHub của bạn.</p>
+              <strong>Filesystem trên Railway là tạm thời</strong>
+              <p><code>config.json</code> và <code>state.json</code> sẽ mất sau mỗi lần redeploy, mọi thay đổi qua <code>/changeapikey</code> sẽ reset về biến môi trường.</p>
             </div>
-          </li>
-          <li class="step neu-sm">
-            <span class="step-num">02</span>
+          </div>
+          <div class="note note-rose reveal">
+            <span class="note-ico" aria-hidden="true"><svg class="icon"><use href="#i-shield"/></svg></span>
             <div>
-              <h4>Thêm biến môi trường</h4>
-              <p>DISCORD_TOKEN, AI_API_KEY, ADMIN_ID và tuỳ chọn TAVILY_API_KEY.</p>
+              <strong>Đừng push token hay API key</strong>
+              <p>Không push token hoặc API key lên GitHub. Nếu lỡ push, hãy thu hồi key và tạo key mới ngay lập tức.</p>
             </div>
-          </li>
-          <li class="step neu-sm">
-            <span class="step-num">03</span>
-            <div>
-              <h4>Deploy lên Railway</h4>
-              <p>New Project, chọn Deploy from GitHub, chọn repo. Railway tự build bằng Dockerfile.</p>
-            </div>
-          </li>
-          <li class="step neu-sm">
-            <span class="step-num">04</span>
-            <div>
-              <h4>Mời bot vào server</h4>
-              <p>Dùng OAuth2 URL từ Developer Portal để thêm bot vào server Discord.</p>
-            </div>
-          </li>
-        </ol>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <div class="deploy-notes">
-        <p class="note neu-sm">
-          <svg class="icon"><use href="#i-cloud"/></svg>
-          <span>Filesystem trên Railway là tạm thời. config.json và state.json sẽ mất sau mỗi lần redeploy, mọi thay đổi qua /changeapikey sẽ reset về biến môi trường.</span>
-        </p>
-        <p class="note neu-sm">
-          <svg class="icon"><use href="#i-shield"/></svg>
-          <span>Không push token hay API key lên GitHub. Nếu lỡ push, thu hồi key và tạo key mới ngay.</span>
-        </p>
+    <section class="cta-section">
+      <div class="container">
+        <div class="cta-band reveal">
+          <div class="cta-bg" aria-hidden="true">
+            <span class="cta-orb cta-a"></span>
+            <span class="cta-orb cta-b"></span>
+            <span class="cta-grid"></span>
+            <svg class="cta-star cs1"><use href="#i-sparkle"/></svg>
+            <svg class="cta-star cs2"><use href="#i-sparkle"/></svg>
+            <svg class="cta-star cs3"><use href="#i-heart"/></svg>
+          </div>
+          <p class="cta-kicker"><svg class="icon" aria-hidden="true"><use href="#i-sparkle"/></svg> Sẵn sàng trong 4 bước</p>
+          <h2>Rước <span>Denia</span> về server của bạn</h2>
+          <p class="cta-desc">Clone repo, thêm biến môi trường và để Railway lo phần còn lại. Denia sẽ có mặt ngay khi bạn gọi tên.</p>
+          <div class="cta-actions">
+            <a class="btn btn-white btn-lg" href="https://github.com/TDz888/DeniaGPT" target="_blank" rel="noopener">
+              <svg class="icon"><use href="#i-github"/></svg> Xem trên GitHub
+            </a>
+            <a class="btn btn-outline-light btn-lg" href="#deploy">
+              <svg class="icon"><use href="#i-rocket"/></svg> Hướng dẫn triển khai
+            </a>
+          </div>
+          <p class="cta-meta">~100ms khởi động · ~15MB RAM · 24/7 trên Railway</p>
+        </div>
       </div>
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="footer-inner">
-      <a class="brand footer-brand" href="#top">
-        <span class="brand-mark"><svg class="icon"><use href="#i-sparkle"/></svg></span>
-        <span class="brand-name">Denia<em>GPT</em></span>
-      </a>
-      <p class="footer-tagline">"Denia luôn ở đây, chỉ cần bạn gọi tên em một tiếng thôi."</p>
-      <p class="footer-sub">Viết bằng Rust bởi <a href="https://github.com/TDz888" target="_blank" rel="noopener">TDz888</a></p>
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand-col">
+          <a class="brand" href="#top" aria-label="DeniaGPT — về đầu trang">
+            <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-sparkle"/></svg></span>
+            <span class="brand-name">Denia<em>GPT</em></span>
+          </a>
+          <p class="footer-tagline">"Denia luôn ở đây, chỉ cần bạn gọi tên em một tiếng thôi."&nbsp;🌸</p>
+          <p class="footer-sub">Viết bằng Rust bởi <a href="https://github.com/TDz888" target="_blank" rel="noopener">TDz888</a></p>
+        </div>
+        <nav class="footer-nav" aria-label="Liên kết chân trang">
+          <a href="#features">Tính năng</a>
+          <a href="#persona">Nhân vật</a>
+          <a href="#stack">Công nghệ</a>
+          <a href="#deploy">Triển khai</a>
+          <a href="https://github.com/TDz888/DeniaGPT" target="_blank" rel="noopener">GitHub <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="year">2026</span> DeniaGPT · MIT License</span>
+        <span class="footer-made">Made with <span aria-hidden="true">💖</span><span class="sr-only">love</span> in Rust</span>
+      </div>
+      <div class="footer-word" aria-hidden="true">DeniaGPT</div>
     </div>
   </footer>
-
   <script src="script.js"></script>
 </body>
 </html>
