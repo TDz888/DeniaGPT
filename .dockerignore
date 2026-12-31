@@ -1,1 +1,8 @@
-
+.git
+.gitignore
+target
+.env
+config.json
+state.json
+*.log
+README.md
